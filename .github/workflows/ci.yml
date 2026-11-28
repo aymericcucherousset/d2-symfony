@@ -113,7 +113,9 @@ jobs:
 
       - name: Check installed versions
         run: |
-          composer show symfony/http-kernel symfony/framework-bundle twig/twig league/commonmark phpunit/phpunit | grep -E '^(name|versions)'
+          for package in symfony/http-kernel symfony/framework-bundle twig/twig league/commonmark phpunit/phpunit; do
+            composer show "$package" | grep -E '^(name|versions) '
+          done
           # Fail instead of silently testing another Symfony version if Flex did not apply SYMFONY_REQUIRE.
           installed="$(composer show symfony/http-kernel --format=json | jq -r '.versions[0]')"
           expected="v${SYMFONY%\*}"
