@@ -420,6 +420,13 @@ composer cs-fix    # apply coding standards
 
 Integration tests need the [`d2` binary](https://d2lang.com/tour/install) on your `PATH`; they are skipped otherwise (set `D2_REQUIRED=1` to make them fail instead).
 
+CI runs PHPUnit against Symfony 6.4, 7.4 and 8.x on every PHP version each one supports (8.2 to 8.6) with the highest dependencies, plus a `--prefer-lowest` job for each Symfony version on its lowest PHP version. To test one Symfony version locally, restrict it with [Symfony Flex](https://github.com/symfony/flex):
+
+```bash
+composer global config allow-plugins.symfony/flex true && composer global require symfony/flex
+SYMFONY_REQUIRE='7.4.*' composer update           # add --prefer-lowest for the lowest versions
+```
+
 To regenerate the README diagram after editing [`docs/example.d2`](docs/example.d2):
 
 ```bash
