@@ -6,6 +6,12 @@ text in Twig templates, ``.d2`` files or Markdown, and get inline SVG (or PNG
 and PDF), rendered by the local ``d2`` binary or by a `Kroki`_ server, and
 cached.
 
+.. note::
+
+    This documentation is written for the Symfony documentation builder. On
+    GitHub, the table of contents and the links between pages are not rendered:
+    browse the pages from the `documentation index of the README`_ instead.
+
 .. image:: images/example.svg
     :alt: How a diagram is rendered: a Twig template uses the |d2 filter, which
           sends a Diagram to the BinaryRenderer; the d2 binary reads it on stdin
@@ -103,6 +109,7 @@ Learn More
     troubleshooting
 
 .. _`D2`: https://d2lang.com
+.. _`documentation index of the README`: https://github.com/aymericcucherousset/d2-symfony#documentation
 .. _`Kroki`: https://kroki.io
 .. _`d2 binary`: https://d2lang.com/tour/install
 .. _`install d2`: https://d2lang.com/tour/install
