@@ -1,0 +1,76 @@
+name: Release
+
+# Publishes the GitHub release of a version tag pushed on main, with the notes of
+# its CHANGELOG section, and closes its milestone. See "Releasing" in the README.
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write # create the release
+  issues: write   # close the milestone
+
+jobs:
+  release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # to check that the tag is on main
+
+      - name: Check the tag is on main
+        run: |
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG does not point to a commit of main."
+            exit 1
+          fi
+
+      # Fails when the tag is not a version or CHANGELOG.md has no section for it.
+      - name: Build the release notes
+        run: .github/scripts/release-notes.sh "$TAG" CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+
+      # Milestones are named after their version, e.g. "v1.0.0 — Stabilization".
+      - name: Find the milestone
+        id: milestone
+        run: |
+          milestone="$(gh api "repos/$GITHUB_REPOSITORY/milestones?state=all&per_page=100" \
+            --jq "[.[] | select(.title == env.TAG or (.title | startswith(env.TAG + \" \")))][0] // empty | \"\(.number)\t\(.title)\"")"
+          echo "number=$(cut -f1 <<< "$milestone")" >> "$GITHUB_OUTPUT"
+          echo "title=$(cut -f2- <<< "$milestone")" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          TITLE: ${{ steps.milestone.outputs.title || github.ref_name }}
+        run: |
+          flags=()
+          if [[ "$TAG" == *-* ]]; then
+            flags+=(--prerelease) # v1.0.0-rc.1
+          fi
+
+          # Re-running the workflow updates the release instead of failing.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          else
+            gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          fi
+
+      - name: Close the milestone
+        if: steps.milestone.outputs.number != '' && !contains(github.ref_name, '-')
+        env:
+          NUMBER: ${{ steps.milestone.outputs.number }}
+        run: |
+          open="$(gh api "repos/$GITHUB_REPOSITORY/milestones/$NUMBER" --jq '.open_issues')"
+          if [[ "$open" != 0 ]]; then
+            echo "::warning::The milestone still has $open open issue(s): it was left open."
+            exit 0
+          fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/milestones/$NUMBER" -f state=closed --jq '"Closed milestone: " + .title'

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Backward compatibility policy in the README: what the SemVer promise of 1.0 covers and does not cover, and how features are deprecated. The release process is documented, and a Release workflow publishes the GitHub release of a pushed `vX.Y.Z` tag with the notes of its CHANGELOG section, then closes its milestone ([#30](https://github.com/aymericcucherousset/d2-symfony/issues/30)).
 - Documentation in `docs/` (reStructuredText, the format of symfony.com/bundles): installation, usage, full configuration reference, guides (caching and production, Kroki, Markdown, PNG/PDF and emails) and troubleshooting. The README now gives an overview and links to it ([#29](https://github.com/aymericcucherousset/d2-symfony/issues/29)).
 
 ### Changed
