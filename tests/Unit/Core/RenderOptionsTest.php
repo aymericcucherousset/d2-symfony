@@ -195,6 +195,7 @@ final class RenderOptionsTest extends TestCase
         yield 'int font' => [['font_bold' => 1], '"font_bold" must be a file path or null, int given'];
         yield 'empty font' => [['font_semibold' => ''], 'The D2 option "font_semibold" must be the path to a .ttf file.'];
         yield 'camelCase key' => [['darkTheme' => 200], 'Unknown D2 option(s) "darkTheme"'];
+        yield 'string untrusted' => [['untrusted' => 'yes'], '"untrusted" must be a boolean or null, string given'];
     }
 
     /**
@@ -373,5 +374,32 @@ final class RenderOptionsTest extends TestCase
         self::assertSame([0, 1, 3, 4, 5, 6, 7, 8, 100, 101, 102, 103, 104, 105, 200, 201, 300, 301, 302, 303], $ids);
         self::assertSame([Theme::DarkMauve, Theme::DarkFlagshipTerrastruct], array_values(array_filter(Theme::cases(), static fn (Theme $theme): bool => $theme->isDark())));
         self::assertSame(['dagre', 'elk', 'tala'], Layout::values());
+    }
+
+    public function testSourcesAreTrustedByDefault(): void
+    {
+        self::assertFalse((new RenderOptions())->untrusted);
+    }
+
+    public function testUntrustedIsNotAD2Option(): void
+    {
+        $options = new RenderOptions(theme: 200, untrusted: true);
+
+        self::assertSame(['theme' => 200], $options->toArray());
+        self::assertSame(['--theme=200'], $options->toCliArguments());
+        self::assertSame((new RenderOptions(theme: 200))->fingerprint(), $options->fingerprint());
+    }
+
+    public function testUntrustedCanBeSetMergedAndReset(): void
+    {
+        $options = (new RenderOptions(theme: 1))->withUntrusted();
+
+        self::assertTrue($options->untrusted);
+        self::assertSame(1, $options->theme?->value);
+        self::assertFalse($options->withUntrusted(false)->untrusted);
+        self::assertTrue((new RenderOptions())->merge(['untrusted' => true])->untrusted);
+        self::assertFalse($options->merge(['untrusted' => null])->untrusted);
+        // Other withers keep it.
+        self::assertTrue($options->withSketch()->withFormat(Format::Png)->untrusted);
     }
 }

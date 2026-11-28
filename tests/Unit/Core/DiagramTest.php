@@ -6,6 +6,7 @@ namespace Aymericcucherousset\D2Symfony\Tests\Unit\Core;
 
 use Aymericcucherousset\D2Symfony\Core\Diagram;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
+use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -90,5 +91,52 @@ final class DiagramTest extends TestCase
 
         self::assertNotSame($diagram->fingerprint(), $diagram->withSource('a -> c')->fingerprint());
         self::assertNotSame($diagram->fingerprint(), $diagram->withOptions(new RenderOptions(sketch: true))->fingerprint());
+    }
+
+    public function testTrustedSourcesMayUseEveryFeature(): void
+    {
+        $diagram = new Diagram("x: @shared\na.icon: https://icons.terrastruct.com/aws.svg\na.link: https://example.com");
+
+        self::assertFalse($diagram->options->untrusted);
+    }
+
+    public function testUntrustedSourceIsCheckedWhenTheDiagramIsCreated(): void
+    {
+        $this->expectException(UnsafeSourceException::class);
+        $this->expectExceptionMessage('Unsafe D2 source at line 2: the "icon" keyword is not allowed in untrusted sources');
+
+        new Diagram("a -> b\na.icon: /etc/passwd", new RenderOptions(untrusted: true));
+    }
+
+    public function testSafeUntrustedSourceIsAccepted(): void
+    {
+        $diagram = new Diagram('a -> b: support@example.com', new RenderOptions(untrusted: true));
+
+        self::assertTrue($diagram->options->untrusted);
+    }
+
+    public function testWithOptionsChecksTheSourceWhenItBecomesUntrusted(): void
+    {
+        $diagram = new Diagram('x: @secret');
+
+        $this->expectException(UnsafeSourceException::class);
+
+        $diagram->withOptions($diagram->options->withUntrusted());
+    }
+
+    public function testWithSourceChecksTheNewSourceOfAnUntrustedDiagram(): void
+    {
+        $diagram = new Diagram('a -> b', new RenderOptions(untrusted: true));
+
+        $this->expectException(UnsafeSourceException::class);
+
+        $diagram->withSource('a.link: "javascript:alert(1)"');
+    }
+
+    public function testUntrustedOptionDoesNotChangeTheFingerprint(): void
+    {
+        $diagram = new Diagram('a -> b', new RenderOptions(theme: 1));
+
+        self::assertSame($diagram->fingerprint(), $diagram->withOptions($diagram->options->withUntrusted())->fingerprint());
     }
 }

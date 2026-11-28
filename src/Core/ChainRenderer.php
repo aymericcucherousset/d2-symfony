@@ -7,6 +7,7 @@ namespace Aymericcucherousset\D2Symfony\Core;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
 use Aymericcucherousset\D2Symfony\Core\Exception\NoRendererAvailableException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RendererUnavailableException;
+use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
 
 /**
  * Tries renderers in order (e.g. the local binary, then Kroki).
@@ -35,6 +36,7 @@ final class ChainRenderer implements VersionAwareRenderer
     }
 
     /**
+     * @throws RenderException              when the renderer used rejects the source; the next renderers are not tried
      * @throws NoRendererAvailableException when every renderer is unavailable
      */
     public function render(Diagram $diagram): string

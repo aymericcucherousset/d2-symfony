@@ -22,6 +22,7 @@ Write [D2](https://d2lang.com) diagrams as text in your Twig templates and get i
 - PNG and PDF output, and `|d2_data_uri` for HTML-to-PDF generators and emails
 - Local `d2` binary, downloaded and verified by `bin/console d2:download`, or a [Kroki](https://kroki.io) server, or both with a fallback
 - Cached rendering, static diagrams pre-rendered at `cache:warmup`
+- `untrusted` option for diagrams written by users: blocks the d2 features that read server files or inject markup ([security](docs/security.rst))
 - Typed PHP API (`Renderer`, `Diagram`, `RenderOptions`, `Theme` and `Layout` enums), `d2:render` command and a Web Profiler panel
 
 ## Requirements
@@ -85,7 +86,7 @@ The full documentation is in [`docs/`](docs/index.rst):
 - [Installation and first diagram](docs/index.rst)
 - [Usage](docs/usage.rst): Twig, render options, PHP API, command line, Web Profiler, errors
 - [Configuration reference](docs/configuration.rst)
-- Guides: [caching and production](docs/caching.rst), [rendering with Kroki](docs/kroki.rst), [diagrams in Markdown](docs/markdown.rst), [PNG, PDF and emails](docs/pdf.rst)
+- Guides: [caching and production](docs/caching.rst), [rendering with Kroki](docs/kroki.rst), [diagrams in Markdown](docs/markdown.rst), [PNG, PDF and emails](docs/pdf.rst), [rendering untrusted D2 sources](docs/security.rst)
 - [Troubleshooting](docs/troubleshooting.rst)
 
 ## Backward compatibility

@@ -14,11 +14,16 @@ use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
  *
  * Option names, as used by {@see merge()}, {@see toArray()}, Twig and the bundle
  * configuration: theme, dark_theme, layout, pad, sketch, center, scale,
- * font_regular, font_italic, font_bold, font_semibold and format.
+ * font_regular, font_italic, font_bold, font_semibold, format and untrusted.
  *
  * The format (SVG by default) is not a d2 default but always set: it tells
  * renderers and callers what kind of document {@see Renderer::render()} returns.
  * It is not part of the bundle configuration, since `|d2` only outputs SVG.
+ *
+ * The untrusted option is not a d2 option either: it makes {@see Diagram} reject the
+ * D2 features that are unsafe when the source comes from users (see {@see $untrusted}).
+ * It is not part of {@see toArray()}, CLI arguments and the fingerprint, since it does
+ * not change the output of the sources it accepts.
  */
 final readonly class RenderOptions
 {
@@ -36,6 +41,7 @@ final readonly class RenderOptions
         'font_bold' => 'fontBold',
         'font_semibold' => 'fontSemibold',
         'format' => 'format',
+        'untrusted' => 'untrusted',
     ];
 
     public ?Theme $theme;
@@ -56,6 +62,9 @@ final readonly class RenderOptions
      * @param string|null        $fontBold     path to the .ttf file used for bold text
      * @param string|null        $fontSemibold path to the .ttf file used for semibold text
      * @param Format|string      $format       output format: SVG (default), PNG or PDF
+     * @param bool               $untrusted    the source comes from users: reject imports, icons, links, classes and
+     *                                         SQL constraints, which read server files or inject markup; the Twig
+     *                                         filters and Markdown blocks also reject active content in the SVG
      *
      * @throws InvalidArgumentException on unknown themes, layouts or formats, or out of range values
      */
@@ -72,6 +81,7 @@ final readonly class RenderOptions
         public ?string $fontBold = null,
         public ?string $fontSemibold = null,
         Format|string $format = Format::Svg,
+        public bool $untrusted = false,
     ) {
         $this->theme = self::theme($theme, 'theme');
         $this->darkTheme = self::theme($darkTheme, 'dark_theme');
@@ -134,6 +144,14 @@ final readonly class RenderOptions
     }
 
     /**
+     * Returns a copy treating the source as written by an untrusted user, see {@see $untrusted}.
+     */
+    public function withUntrusted(bool $untrusted = true): self
+    {
+        return $this->with(['untrusted' => $untrusted]);
+    }
+
+    /**
      * Returns a copy using the given .ttf files; a null font uses the d2 default font.
      */
     public function withFonts(?string $regular = null, ?string $italic = null, ?string $bold = null, ?string $semibold = null): self
@@ -166,7 +184,7 @@ final readonly class RenderOptions
                 'theme', 'dark_theme' => self::typed($name, $value, Theme::class, 'int', 'a theme ID'),
                 'layout' => self::typed($name, $value, Layout::class, 'string', 'a layout name'),
                 'pad' => self::typed($name, $value, null, 'int', 'an integer'),
-                'sketch', 'center' => self::typed($name, $value, null, 'bool', 'a boolean') ?? false,
+                'sketch', 'center', 'untrusted' => self::typed($name, $value, null, 'bool', 'a boolean') ?? false,
                 'scale' => \is_int($value) ? (float) $value : self::typed($name, $value, null, 'float', 'a number'),
                 'format' => self::typed($name, $value, Format::class, 'string', 'a format name') ?? Format::Svg,
                 default => self::typed($name, $value, null, 'string', 'a file path'),
@@ -248,6 +266,7 @@ final readonly class RenderOptions
             'fontBold' => $this->fontBold,
             'fontSemibold' => $this->fontSemibold,
             'format' => $this->format,
+            'untrusted' => $this->untrusted,
             ...$changes,
         ]);
     }
