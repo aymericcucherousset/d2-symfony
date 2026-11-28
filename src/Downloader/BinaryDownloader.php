@@ -71,8 +71,9 @@ final class BinaryDownloader
     {
         try {
             $path = $this->getBinaryPath();
-        } catch (UnsupportedPlatformException) {
-            return false;
+        } catch (UnsupportedPlatformException) { // @codeCoverageIgnore
+            // Unreachable on the supported platforms the tests run on.
+            return false; // @codeCoverageIgnore
         }
 
         // Windows has no executable bit: is_executable() only accepts known extensions there.
@@ -158,7 +159,7 @@ final class BinaryDownloader
 
     private function downloadTo(string $url, string $path): void
     {
-        $handle = fopen($path, 'w');
+        $handle = @fopen($path, 'w');
         if (false === $handle) {
             throw new DownloadException(\sprintf('Unable to write "%s".', $path));
         }
