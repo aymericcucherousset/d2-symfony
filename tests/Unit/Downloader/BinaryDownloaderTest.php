@@ -13,6 +13,8 @@ use Aymericcucherousset\D2Symfony\Tests\Fixtures\FakeD2Release;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class BinaryDownloaderTest extends TestCase
 {
@@ -111,6 +113,82 @@ final class BinaryDownloaderTest extends TestCase
         $this->expectExceptionMessage('d2-v9.9.9/bin/d2');
 
         $this->downloader($release->client())->download();
+    }
+
+    public function testUncreatableInstallDirectoryIsAnError(): void
+    {
+        file_put_contents($this->dir.'/install', 'not a directory');
+
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('Unable to create the directory "'.$this->dir.'/install/v9.9.9".');
+
+        $this->downloader($this->release->client())->download();
+    }
+
+    public function testUnwritableInstallDirectoryIsAnError(): void
+    {
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            // The read-only attribute set by chmod() does not prevent creating files in a directory.
+            self::markTestSkipped('Directory permissions are not enforced on Windows.');
+        }
+        mkdir($this->dir.'/install/v9.9.9', 0o777, true);
+        chmod($this->dir.'/install/v9.9.9', 0o555);
+        if (is_writable($this->dir.'/install/v9.9.9')) {
+            self::markTestSkipped('File permissions are not enforced for this user.');
+        }
+
+        try {
+            $this->downloader($this->release->client())->download();
+            self::fail('A DownloadException was expected.');
+        } catch (DownloadException $e) {
+            self::assertStringStartsWith('Unable to write "'.$this->dir.'/install/v9.9.9/.download-', $e->getMessage());
+        } finally {
+            chmod($this->dir.'/install/v9.9.9', 0o777);
+        }
+
+        self::assertSame(['https://example.com/releases/v9.9.9/SHA256SUMS'], $this->release->requestedUrls);
+    }
+
+    public function testBinaryThatCannotBeInstalledIsAnError(): void
+    {
+        // rename() cannot replace a non-empty directory.
+        mkdir($this->dir.'/install/v9.9.9/d2', 0o777, true);
+        touch($this->dir.'/install/v9.9.9/d2/file');
+
+        try {
+            $this->downloader($this->release->client())->download();
+            self::fail('A DownloadException was expected.');
+        } catch (DownloadException $e) {
+            self::assertSame('Unable to install the d2 binary to "'.$this->dir.'/install/v9.9.9/d2".', $e->getMessage());
+        }
+
+        self::assertSame(['d2'], self::filesIn($this->dir.'/install/v9.9.9'), 'No temporary file is left.');
+    }
+
+    public function testChecksumsHttpErrorIsAnError(): void
+    {
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('Unable to download the d2 checksums from "https://example.com/releases/v9.9.9/SHA256SUMS": HTTP 500');
+
+        $this->downloader(new MockHttpClient(new MockResponse('', ['http_code' => 500])))->download();
+    }
+
+    public function testArchiveTransportErrorIsAnError(): void
+    {
+        $client = new MockHttpClient([
+            new MockResponse(hash('sha256', $this->release->archive).'  '.FakeD2Release::ASSET."\n"),
+            new MockResponse('', ['error' => 'Connection reset']),
+        ]);
+
+        try {
+            $this->downloader($client)->download();
+            self::fail('A DownloadException was expected.');
+        } catch (DownloadException $e) {
+            self::assertSame('Unable to download "https://example.com/releases/v9.9.9/'.FakeD2Release::ASSET.'": Connection reset', $e->getMessage());
+            self::assertInstanceOf(TransportExceptionInterface::class, $e->getPrevious());
+        }
+
+        self::assertSame([], self::filesIn($this->dir.'/install/v9.9.9'), 'The partial archive is removed.');
     }
 
     public function testVersionIsNormalized(): void
