@@ -7,6 +7,7 @@ namespace Aymericcucherousset\D2Symfony\Tests\Unit\Core;
 use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\UntrustedSource;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -181,24 +182,45 @@ final class UntrustedSourceTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testRegularExpressionErrorsRejectTheDiagram(): void
+    /**
+     * Each case makes a different regular expression fail, at a limit the earlier ones still pass.
+     * JIT-compiled expressions never fail at the tag and URL searches, and PHP keeps compiled
+     * expressions for the whole process: hence the separate process, compiling them without JIT.
+     *
+     * @return iterable<string, array{string, string, 'check'|'checkSvg', string}>
+     */
+    public static function uncheckableProvider(): iterable
     {
-        $limit = \ini_get('pcre.backtrack_limit');
+        yield 'source' => ['pcre.backtrack_limit', '1', 'check', str_repeat("icon     x\n", 50)];
+        yield 'SVG elements' => ['pcre.backtrack_limit', '1', 'checkSvg', '<svg><rect x="0" y="0"/></svg>'];
+        // The element and handler checks pass, the tag search fails.
+        yield 'SVG tags' => ['pcre.backtrack_limit', '1', 'checkSvg', '<a>'];
+        // The URL attribute check nests more backtracking points than the checks before it.
+        yield 'SVG URLs' => ['pcre.recursion_limit', '4', 'checkSvg', '<a href="x">'];
+    }
+
+    /**
+     * @param 'check'|'checkSvg' $method
+     */
+    #[DataProvider('uncheckableProvider')]
+    #[RunInSeparateProcess]
+    public function testRegularExpressionErrorsRejectTheDiagram(string $setting, string $limit, string $method, string $diagram): void
+    {
+        $previous = \ini_get($setting);
         $jit = \ini_get('pcre.jit');
-        ini_set('pcre.backtrack_limit', '1');
+        ini_set($setting, $limit);
         ini_set('pcre.jit', '0');
 
         try {
-            foreach (['source' => static fn () => UntrustedSource::check(str_repeat("icon     x\n", 50)), 'SVG' => static fn () => UntrustedSource::checkSvg('<svg><rect x="0" y="0"/></svg>')] as $checked => $check) {
-                try {
-                    $check();
-                    self::fail(\sprintf('The %s should have been rejected.', $checked));
-                } catch (UnsafeSourceException $e) {
-                    self::assertStringStartsWith('The untrusted D2 diagram could not be checked: ', $e->getMessage());
-                }
-            }
+            match ($method) {
+                'check' => UntrustedSource::check($diagram),
+                'checkSvg' => UntrustedSource::checkSvg($diagram),
+            };
+            self::fail('The diagram should have been rejected.');
+        } catch (UnsafeSourceException $e) {
+            self::assertStringStartsWith('The untrusted D2 diagram could not be checked: ', $e->getMessage());
         } finally {
-            ini_set('pcre.backtrack_limit', (string) $limit);
+            ini_set($setting, (string) $previous);
             ini_set('pcre.jit', (string) $jit);
         }
     }
