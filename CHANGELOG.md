@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Documentation in `docs/` (reStructuredText, the format of symfony.com/bundles): installation, usage, full configuration reference, guides (caching and production, Kroki, Markdown, PNG/PDF and emails) and troubleshooting. The README now gives an overview and links to it ([#29](https://github.com/aymericcucherousset/d2-symfony/issues/29)).
+
 ### Changed
 
 - **BC break** — Bundle: the local binary options moved under `d2.binary`, like the Kroki ones under `d2.kroki`: `binary_path` is now `binary.path`, `binary_version` is `binary.version` and `install_dir` is `binary.install_dir`. The old options are rejected with a message giving their new name ([#27](https://github.com/aymericcucherousset/d2-symfony/issues/27)).
