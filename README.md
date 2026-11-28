@@ -89,7 +89,15 @@ The full documentation is in [`docs/`](docs/index.rst):
 
 ## Backward compatibility
 
-From 1.0, the bundle follows [Semantic Versioning](https://semver.org): minor and patch releases do not break the public API, which is:
+From 1.0, the bundle follows [Semantic Versioning](https://semver.org) (`MAJOR.MINOR.PATCH`):
+
+- **patch** releases only fix bugs and security issues;
+- **minor** releases add features and may deprecate some, but never break the public API;
+- **major** releases may break it, and remove what was deprecated; the CHANGELOG lists each break with the change to make.
+
+### Public API
+
+The promise covers:
 
 - the `Core` namespace: `Renderer`, `VersionAwareRenderer` and the renderers, `Diagram`, `RenderOptions`, the `Theme`, `Layout` and `Format` enums and the exceptions;
 - `D2SymfonyBundle` and its configuration, the `d2.renderer` service (autowired as `Renderer`) and the `cache.d2` pool;
@@ -97,7 +105,26 @@ From 1.0, the bundle follows [Semantic Versioning](https://semver.org): minor an
 - `D2CommonMarkExtension` (service `d2.commonmark.extension`);
 - the `d2:download` and `d2:render` commands and their options.
 
-Classes and methods marked `@internal`, and the other `d2.*` service IDs, are implementation details that may change in any release.
+For these, a minor release never removes or renames a class, method, constant, enum case, configuration option, service, Twig name or command option, never changes their meaning, and never changes a signature in a way that breaks callers. Parameter names are covered too, since `RenderOptions` is meant to be built with named arguments. Adding optional parameters, options, enum cases or exception classes is not a break.
+
+Classes are `final`: use them, don't extend them. The `Renderer` and `VersionAwareRenderer` interfaces can be implemented, and get no new method before the next major version. The exception interfaces (`D2Exception`, `RendererUnavailableException`) are for `catch` blocks.
+
+### Not covered
+
+These may change in any release:
+
+- classes and methods marked `@internal`, and the `d2.*` service IDs not listed above;
+- the exact SVG, PNG and PDF output, which depends on d2: a minor release may update the d2 version installed by `d2:download` (`d2.binary.version`) to a newer one tested with the bundle;
+- cache keys: after an upgrade, diagrams may be rendered again once;
+- exception and log messages, the command output and the Web Profiler panel.
+
+Support for a PHP or Symfony version that reached its end of life may be dropped in a minor release: Composer then keeps the previous version of the bundle on applications that still use it.
+
+### Deprecations
+
+A feature to be removed is first deprecated in a minor release: it keeps working, is marked `@deprecated`, triggers a PHP deprecation (shown by the Symfony profiler and PHPUnit) and is listed under "Deprecated" in the CHANGELOG with its replacement. It is only removed in the next major release.
+
+Before 1.0, minor releases (`0.x`) could break the API; these breaks are flagged **BC break** in the [CHANGELOG](CHANGELOG.md).
 
 ## Roadmap
 
@@ -135,6 +162,27 @@ To regenerate the README diagram after editing [`docs/example.d2`](docs/example.
 ```bash
 d2 --pad=20 docs/example.d2 docs/images/example.svg
 ```
+
+### Changelog
+
+The [CHANGELOG](CHANGELOG.md) follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every pull request with a user-facing change adds an entry under `[Unreleased]` (Added, Changed, Deprecated, Removed, Fixed or Security), with a link to its issue; BC breaks are flagged **BC break** and say what to change.
+
+### Releasing
+
+1. Open a `chore: release X.Y.Z` pull request that:
+   - moves the `[Unreleased]` entries to a new `## [X.Y.Z] - YYYY-MM-DD` section, and updates the `[Unreleased]` and `[X.Y.Z]` compare links at the bottom of the file;
+   - points the `dev-main` branch alias of `composer.json` to the next minor version (`X.(Y+1).x-dev`) when it changes.
+2. Once it is merged, tag `main` and push the tag:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z — <milestone name>"
+   git push origin vX.Y.Z
+   ```
+
+3. The [Release workflow](.github/workflows/release.yml) then checks that the tag is on `main` and that the CHANGELOG has its section, publishes the GitHub release, named after the `vX.Y.Z — …` milestone, with the notes of that section and a link to the full changelog, and closes the milestone once its issues are closed. A `vX.Y.Z-rc.N` tag, with its own `[X.Y.Z-rc.N]` section, publishes a pre-release and leaves the milestone open. Packagist picks the new tag up automatically.
+
+Preview the notes before tagging with `.github/scripts/release-notes.sh vX.Y.Z`: it fails like the workflow when the section is missing. A failed run can be re-run from the Actions tab; it updates the release when it already exists. If the tag itself is wrong (e.g. pushed before the release pull request was merged), delete it right away (`git push --delete origin vX.Y.Z`, then `git tag -d vX.Y.Z`) and tag again: never move a tag once Packagist has published it.
 
 ## License
 
