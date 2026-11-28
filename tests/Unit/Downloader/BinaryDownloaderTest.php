@@ -127,6 +127,10 @@ final class BinaryDownloaderTest extends TestCase
 
     public function testUnwritableInstallDirectoryIsAnError(): void
     {
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            // The read-only attribute set by chmod() does not prevent creating files in a directory.
+            self::markTestSkipped('Directory permissions are not enforced on Windows.');
+        }
         mkdir($this->dir.'/install/v9.9.9', 0o777, true);
         chmod($this->dir.'/install/v9.9.9', 0o555);
         if (is_writable($this->dir.'/install/v9.9.9')) {
