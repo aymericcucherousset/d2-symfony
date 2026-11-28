@@ -18,6 +18,8 @@ use Twig\TokenParser\AbstractTokenParser;
  *   {% endd2 %}
  *
  * Twig expressions inside the body are not HTML-escaped, as they are part of the D2 source.
+ *
+ * @internal
  */
 final class D2TokenParser extends AbstractTokenParser
 {

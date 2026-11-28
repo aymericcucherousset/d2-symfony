@@ -167,7 +167,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
                     'renderer' => 'chain',
-                    'binary_path' => '/nonexistent/d2',
+                    'binary' => ['path' => '/nonexistent/d2'],
                     'kroki' => ['http_client' => 'test.kroki_client'],
                 ]);
             });
@@ -193,7 +193,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
                 $container->loadFromExtension('d2', [
                     'renderer' => 'chain',
                     'chain' => ['binary'],
-                    'binary_path' => '/nonexistent/d2',
+                    'binary' => ['path' => '/nonexistent/d2'],
                     'cache' => false,
                 ]);
             });
@@ -230,7 +230,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
 
         self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
-                $container->loadFromExtension('d2', ['binary_path' => self::FAKE_D2_VERSION]);
+                $container->loadFromExtension('d2', ['binary' => ['path' => self::FAKE_D2_VERSION]]);
             });
         }]);
         $container = self::getContainer();
@@ -278,7 +278,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
-                    'binary_path' => self::FAKE_D2,
+                    'binary' => ['path' => self::FAKE_D2],
                     'timeout' => 5,
                     'defaults' => [
                         'theme' => 200,
@@ -325,7 +325,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
-                    'binary_path' => self::FAKE_D2,
+                    'binary' => ['path' => self::FAKE_D2],
                     'defaults' => ['theme' => 200],
                 ]);
             });
@@ -349,7 +349,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
 
         self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
-                $container->loadFromExtension('d2', ['binary_path' => self::FAKE_D2, 'cache' => false]);
+                $container->loadFromExtension('d2', ['binary' => ['path' => self::FAKE_D2], 'cache' => false]);
             });
         }]);
 
@@ -373,7 +373,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
             $kernel->addTestBundle(TwigExtraBundle::class);
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
-                    'binary_path' => self::FAKE_D2,
+                    'binary' => ['path' => self::FAKE_D2],
                     'cache' => false,
                     'defaults' => ['theme' => 200],
                 ]);
@@ -410,7 +410,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
-                    'binary_path' => self::FAKE_D2,
+                    'binary' => ['path' => self::FAKE_D2],
                     'cache' => false,
                     'twig' => ['root_dir' => __DIR__.'/../../Fixtures/diagrams'],
                 ]);
@@ -446,7 +446,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
 
         self::bootKernel(['debug' => false, 'config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
-                $container->loadFromExtension('d2', ['binary_path' => self::FAKE_D2_VERSION]);
+                $container->loadFromExtension('d2', ['binary' => ['path' => self::FAKE_D2_VERSION]]);
                 $container->loadFromExtension('twig', ['default_path' => self::TEMPLATES]);
             });
         }]);
@@ -513,7 +513,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         $kernel = self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
-                    'binary_path' => self::FAKE_D2,
+                    'binary' => ['path' => self::FAKE_D2],
                     'cache' => false,
                     'defaults' => ['theme' => 200],
                 ]);
@@ -541,7 +541,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
 
         self::bootKernel(['config' => static function (TestKernel $kernel) use ($installDir): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container) use ($installDir): void {
-                $container->loadFromExtension('d2', ['install_dir' => $installDir, 'cache' => false]);
+                $container->loadFromExtension('d2', ['binary' => ['install_dir' => $installDir], 'cache' => false]);
             });
         }]);
 
@@ -558,7 +558,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
 
         self::bootKernel(['config' => static function (TestKernel $kernel) use ($installDir): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container) use ($installDir): void {
-                $container->loadFromExtension('d2', ['install_dir' => $installDir, 'binary_path' => self::FAKE_D2, 'cache' => false]);
+                $container->loadFromExtension('d2', ['binary' => ['install_dir' => $installDir, 'path' => self::FAKE_D2], 'cache' => false]);
             });
         }]);
 
@@ -572,7 +572,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
     {
         self::bootKernel(['config' => static function (TestKernel $kernel): void {
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
-                $container->loadFromExtension('d2', ['binary_path' => '/nonexistent/d2', 'cache' => false]);
+                $container->loadFromExtension('d2', ['binary' => ['path' => '/nonexistent/d2'], 'cache' => false]);
             });
         }]);
 
@@ -580,7 +580,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         self::assertInstanceOf(Renderer::class, $renderer);
 
         $this->expectException(BinaryNotFoundException::class);
-        $this->expectExceptionMessage('Run "bin/console d2:download" to install it, or set "d2.binary_path".');
+        $this->expectExceptionMessage('Run "bin/console d2:download" to install it, or set "d2.binary.path".');
 
         $renderer->render(new Diagram('a'));
     }
@@ -612,7 +612,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
                 $container->loadFromExtension('d2', [
                     'renderer' => 'chain',
-                    'binary_path' => '/nonexistent/d2',
+                    'binary' => ['path' => '/nonexistent/d2'],
                     'kroki' => ['http_client' => 'test.kroki_client'],
                 ]);
             });
@@ -650,7 +650,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
             self::enableProfiler($kernel);
             $kernel->addTestBundle(WebProfilerBundle::class);
             $kernel->addTestConfig(static function (ContainerBuilder $container): void {
-                $container->loadFromExtension('d2', ['binary_path' => self::FAKE_D2, 'cache' => false]);
+                $container->loadFromExtension('d2', ['binary' => ['path' => self::FAKE_D2], 'cache' => false]);
             });
         }]);
         $container = self::getContainer();

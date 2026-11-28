@@ -23,6 +23,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Output\StreamOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
+/**
+ * @internal
+ */
 #[AsCommand(name: 'd2:render', description: 'Render a D2 file to SVG, PNG or PDF with the configured renderer')]
 final class RenderCommand extends Command
 {

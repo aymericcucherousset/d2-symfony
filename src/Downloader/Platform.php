@@ -8,6 +8,8 @@ use Aymericcucherousset\D2Symfony\Downloader\Exception\UnsupportedPlatformExcept
 
 /**
  * Operating system and CPU architecture, as named in the terrastruct/d2 release assets.
+ *
+ * @internal
  */
 final readonly class Platform
 {
@@ -40,7 +42,7 @@ final readonly class Platform
         $arch = self::ARCHITECTURES[strtolower($machine)] ?? null;
 
         if (null === $os || null === $arch) {
-            throw new UnsupportedPlatformException(\sprintf('d2 does not publish binaries for this platform (%s %s); supported platforms are Linux, macOS and Windows on amd64 or arm64. Install d2 manually (https://d2lang.com/tour/install) and set "d2.binary_path".', $osFamily, $machine));
+            throw new UnsupportedPlatformException(\sprintf('d2 does not publish binaries for this platform (%s %s); supported platforms are Linux, macOS and Windows on amd64 or arm64. Install d2 manually (https://d2lang.com/tour/install) and set "d2.binary.path".', $osFamily, $machine));
         }
 
         return new self($os, $arch);

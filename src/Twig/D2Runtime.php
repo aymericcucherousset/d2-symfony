@@ -14,6 +14,9 @@ use Aymericcucherousset\D2Symfony\Core\RenderOptions;
 use Twig\Error\RuntimeError;
 use Twig\Extension\RuntimeExtensionInterface;
 
+/**
+ * @internal
+ */
 final readonly class D2Runtime implements RuntimeExtensionInterface
 {
     public function __construct(

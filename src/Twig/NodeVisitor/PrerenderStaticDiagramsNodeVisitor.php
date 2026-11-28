@@ -22,6 +22,8 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  * As templates are compiled during `cache:warmup`, static diagrams then never call the renderer
  * at runtime. Diagrams that fail to render at compile time (syntax error, missing binary…) are
  * left untouched and rendered at runtime, where errors point to the template line.
+ *
+ * @internal
  */
 final class PrerenderStaticDiagramsNodeVisitor implements NodeVisitorInterface
 {

@@ -23,9 +23,7 @@ final class ConfigurationTest extends TestCase
             'renderer' => 'binary',
             'chain' => ['binary', 'kroki'],
             'kroki' => ['base_url' => 'https://kroki.io', 'http_client' => 'http_client'],
-            'binary_path' => null,
-            'binary_version' => 'v0.9.0',
-            'install_dir' => '%kernel.project_dir%/var/d2',
+            'binary' => ['path' => null, 'version' => 'v0.9.0', 'install_dir' => '%kernel.project_dir%/var/d2'],
             'timeout' => 60.0,
             'defaults' => ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null],
             'cache' => ['enabled' => true, 'pool' => 'cache.d2'],
@@ -39,9 +37,7 @@ final class ConfigurationTest extends TestCase
             'renderer' => 'chain',
             'chain' => ['kroki', 'binary'],
             'kroki' => ['base_url' => 'https://kroki.example.com/kroki', 'http_client' => 'kroki.client'],
-            'binary_path' => '/usr/local/bin/d2',
-            'binary_version' => '0.8.1',
-            'install_dir' => '/opt/d2',
+            'binary' => ['path' => '/usr/local/bin/d2', 'version' => '0.8.1', 'install_dir' => '/opt/d2'],
             'timeout' => 12.5,
             'defaults' => [
                 'theme' => 200,
@@ -62,9 +58,7 @@ final class ConfigurationTest extends TestCase
             'renderer' => 'chain',
             'chain' => ['kroki', 'binary'],
             'kroki' => ['base_url' => 'https://kroki.example.com/kroki', 'http_client' => 'kroki.client'],
-            'binary_path' => '/usr/local/bin/d2',
-            'binary_version' => '0.8.1',
-            'install_dir' => '/opt/d2',
+            'binary' => ['path' => '/usr/local/bin/d2', 'version' => '0.8.1', 'install_dir' => '/opt/d2'],
             'timeout' => 12.5,
             'defaults' => [
                 'theme' => 200,
@@ -126,15 +120,38 @@ final class ConfigurationTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function movedBinaryOptionsProvider(): iterable
+    {
+        yield 'one option' => [['binary_path' => '/usr/local/bin/d2'], 'The "d2.binary_path" option moved under "d2.binary": use "d2.binary.path" instead.'];
+        yield 'two options' => [['binary_path' => '/usr/local/bin/d2', 'install_dir' => '/opt/d2'], 'The "d2.binary_path" and "d2.install_dir" options moved under "d2.binary": use "d2.binary.path" and "d2.binary.install_dir" instead.'];
+        yield 'three options' => [['binary_version' => 'v0.9.0', 'binary_path' => 'd2', 'install_dir' => '/opt/d2'], 'The "d2.binary_path", "d2.binary_version" and "d2.install_dir" options moved under "d2.binary": use "d2.binary.path", "d2.binary.version" and "d2.binary.install_dir" instead.'];
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    #[DataProvider('movedBinaryOptionsProvider')]
+    public function testBinaryOptionsOf0xAreRejectedWithTheirNewName(array $config, string $message): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($message);
+
+        self::process($config);
+    }
+
+    /**
      * @return iterable<string, array{array<string, mixed>}>
      */
     public static function invalidConfigurationProvider(): iterable
     {
-        yield 'empty binary path' => [['binary_path' => '']];
-        yield 'invalid binary version' => [['binary_version' => 'latest']];
-        yield 'partial binary version' => [['binary_version' => 'v0.9']];
-        yield 'empty install dir' => [['install_dir' => '']];
-        yield 'non-string binary path' => [['binary_path' => 42]];
+        yield 'empty binary path' => [['binary' => ['path' => '']]];
+        yield 'invalid binary version' => [['binary' => ['version' => 'latest']]];
+        yield 'partial binary version' => [['binary' => ['version' => 'v0.9']]];
+        yield 'empty install dir' => [['binary' => ['install_dir' => '']]];
+        yield 'non-string binary path' => [['binary' => ['path' => 42]]];
+        yield 'unknown binary option' => [['binary' => ['timeout' => 5]]];
         yield 'zero timeout' => [['timeout' => 0]];
         yield 'negative timeout' => [['timeout' => -1.5]];
         yield 'string timeout' => [['timeout' => 'abc']];
