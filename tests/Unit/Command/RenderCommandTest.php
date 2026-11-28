@@ -15,7 +15,12 @@ use Aymericcucherousset\D2Symfony\Tests\Fixtures\UnavailableRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
+use Symfony\Component\Console\Output\ConsoleSectionOutput;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Output\StreamOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -239,6 +244,59 @@ final class RenderCommandTest extends TestCase
         $tester = $this->tester(new UnavailableRenderer());
 
         self::assertSame(Command::FAILURE, $tester->execute(['input' => $this->input]));
+    }
+
+    public function testUnreadableInputFileIsReported(): void
+    {
+        chmod($this->input, 0o000);
+        if (is_readable($this->input)) {
+            self::markTestSkipped('File permissions are not enforced for this user.');
+        }
+        $tester = $this->tester();
+
+        self::assertSame(Command::FAILURE, $tester->execute(['input' => $this->input]));
+        self::assertStringContainsString('Unable to read the D2 source from', $tester->getDisplay());
+        self::assertSame([], $this->renderer->diagrams);
+    }
+
+    public function testBinaryDocumentIsNotWrittenToATerminal(): void
+    {
+        // The master side of a pseudo-terminal is a TTY too.
+        $process = \function_exists('proc_open') ? @proc_open('sleep 5', [1 => ['pty']], $pipes) : false;
+        if (false === $process || !isset($pipes[1]) || !stream_isatty($pipes[1])) {
+            self::markTestSkipped('Pseudo-terminals are not supported.');
+        }
+
+        try {
+            $output = new class($pipes[1]) extends StreamOutput implements ConsoleOutputInterface {
+                private OutputInterface $stderr;
+
+                public function getErrorOutput(): OutputInterface
+                {
+                    return $this->stderr ??= new BufferedOutput();
+                }
+
+                public function setErrorOutput(OutputInterface $error): void
+                {
+                    $this->stderr = $error;
+                }
+
+                public function section(): ConsoleSectionOutput
+                {
+                    throw new \LogicException('Not supported.');
+                }
+            };
+            $status = (new RenderCommand($this->renderer))->run(new ArrayInput(['input' => $this->input, '--format' => 'pdf']), $output);
+        } finally {
+            proc_terminate($process);
+            proc_close($process);
+        }
+
+        $stderr = $output->getErrorOutput();
+        self::assertInstanceOf(BufferedOutput::class, $stderr);
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('Refusing to write a PDF document to the terminal', $stderr->fetch());
+        self::assertSame([], $this->renderer->diagrams);
     }
 
     public function testUnwritableOutputIsReported(): void
