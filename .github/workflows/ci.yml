@@ -140,6 +140,48 @@ jobs:
         env:
           D2_REQUIRED: '1'
 
+  # Runs beside the matrix, which keeps coverage: none, so its duration is unchanged.
+  coverage:
+    name: Code coverage
+    runs-on: ubuntu-latest
+    env:
+      COVERAGE_MINIMUM: '95' # % of the lines of src/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: pcov
+
+      - uses: ramsey/composer-install@v3
+
+      - name: Install d2 ${{ env.D2_VERSION }}
+        run: |
+          curl -fsSL "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/d2-${D2_VERSION}/bin" >> "$GITHUB_PATH"
+
+      # D2_REQUIRED makes the integration tests run, so they count.
+      - name: Run PHPUnit with coverage
+        run: vendor/bin/phpunit --coverage-clover=coverage.xml
+        env:
+          D2_REQUIRED: '1'
+
+      # Coverage and its diff against main as a pull request comment and status.
+      # Needs the CODECOV_TOKEN repository secret; pull requests from forks upload without it.
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          disable_search: true
+          fail_ci_if_error: false
+
+      # Summary on the workflow run page, without any third-party service.
+      - name: Check the minimum coverage
+        run: php .github/scripts/coverage-summary.php coverage.xml "$COVERAGE_MINIMUM" >> "$GITHUB_STEP_SUMMARY"
+
   download:
     name: d2:download (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -170,7 +212,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [coding-standards, static-analysis, architecture, tests, download]
+    needs: [coding-standards, static-analysis, architecture, tests, coverage, download]
     runs-on: ubuntu-latest
     steps:
       - name: Check all jobs succeeded
