@@ -1,6 +1,7 @@
 # D2 Symfony
 
 [![CI](https://github.com/aymericcucherousset/d2-symfony/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymericcucherousset/d2-symfony/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/aymericcucherousset/d2-symfony/graph/badge.svg?branch=main)](https://codecov.io/gh/aymericcucherousset/d2-symfony)
 [![PHP Version](https://img.shields.io/badge/php-%3E%3D8.2-8892BF.svg)](composer.json)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%20max-brightgreen.svg)](phpstan.neon.dist)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -144,6 +145,7 @@ Before 1.0, minor releases (`0.x`) could break the API; these breaks are flagged
 composer install
 composer ci        # PHP-CS-Fixer + PHPStan + Deptrac + PHPUnit
 composer cs-fix    # apply coding standards
+composer coverage  # HTML coverage report in var/coverage/ (needs pcov or Xdebug)
 ```
 
 [Deptrac](deptrac.yaml) keeps `src/Core` isolated so it can become a standalone library: Core may only depend on `symfony/process`, `symfony/http-client-contracts`, `psr/cache` and `psr/log`, and never on the bundle code (`composer deptrac`).
@@ -156,6 +158,8 @@ CI runs PHPUnit against Symfony 6.4, 7.4 and 8.x on every PHP version each one s
 composer global config allow-plugins.symfony/flex true && composer global require symfony/flex
 SYMFONY_REQUIRE='7.4.*' composer update           # add --prefer-lowest for the lowest versions
 ```
+
+A separate CI job measures the code coverage with the d2 binary installed, so integration tests count. It fails when less than 95 % of the lines of `src/` are covered, writes a summary on the workflow run page and uploads the report to [Codecov](https://codecov.io/gh/aymericcucherousset/d2-symfony), which comments the coverage and its diff against `main` on pull requests.
 
 To regenerate the README diagram after editing [`docs/example.d2`](docs/example.d2):
 
