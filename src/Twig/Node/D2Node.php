@@ -13,6 +13,8 @@ use Twig\Node\Node;
 
 /**
  * Renders the captured body of a `{% d2 %}` tag through {@see D2Runtime}.
+ *
+ * @internal
  */
 #[YieldReady]
 final class D2Node extends Node

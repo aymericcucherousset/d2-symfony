@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BC break** — Bundle: the local binary options moved under `d2.binary`, like the Kroki ones under `d2.kroki`: `binary_path` is now `binary.path`, `binary_version` is `binary.version` and `install_dir` is `binary.install_dir`. The old options are rejected with a message giving their new name ([#27](https://github.com/aymericcucherousset/d2-symfony/issues/27)).
+- Classes that are not meant to be used directly are marked `@internal`: console commands, the `Downloader` namespace, the Twig integration classes and `D2CodeBlockRenderer`. The public API is `Core` (renderers, `Diagram`, `RenderOptions`, enums and exceptions), `D2SymfonyBundle`, `D2CommonMarkExtension`, the bundle configuration, the `d2.renderer` service and the Twig filters, function and tag ([#27](https://github.com/aymericcucherousset/d2-symfony/issues/27)).
+
 ## [0.6.0] - 2026-11-28
 
 ### Added

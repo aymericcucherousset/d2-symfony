@@ -15,6 +15,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Downloads the d2 binary published on the terrastruct/d2 GitHub releases,
  * verifies its SHA-256 checksum and installs it in "<installDir>/<version>/d2".
+ *
+ * @internal
  */
 final class BinaryDownloader
 {

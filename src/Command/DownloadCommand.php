@@ -13,6 +13,9 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
+/**
+ * @internal
+ */
 #[AsCommand(name: 'd2:download', description: 'Download the d2 binary used to render diagrams')]
 final class DownloadCommand extends Command
 {
@@ -28,10 +31,10 @@ final class DownloadCommand extends Command
             ->setHelp(<<<'HELP'
                 The <info>%command.name%</info> command downloads the d2 binary for your platform from the
                 terrastruct/d2 GitHub releases, verifies its SHA-256 checksum and installs it in the
-                <comment>d2.install_dir</comment> directory (<comment>var/d2</comment> by default).
+                <comment>d2.binary.install_dir</comment> directory (<comment>var/d2</comment> by default).
 
-                The version is set by <comment>d2.binary_version</comment>. A binary configured with
-                <comment>d2.binary_path</comment> takes precedence over the downloaded one.
+                The version is set by <comment>d2.binary.version</comment>. A binary configured with
+                <comment>d2.binary.path</comment> takes precedence over the downloaded one.
                 HELP);
     }
 

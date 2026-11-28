@@ -16,6 +16,8 @@ use Twig\TwigFunction;
  * `{{ d2_file('diagrams/architecture.d2', { theme: 200 }) }}` function.
  *
  * Rendering happens in the lazily loaded {@see D2Runtime}.
+ *
+ * @internal
  */
 final class D2Extension extends AbstractExtension
 {

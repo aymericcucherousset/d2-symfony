@@ -41,7 +41,7 @@ Write [D2](https://d2lang.com) diagrams as text in your Twig templates and get i
 
    The command downloads d2 for your platform from the [terrastruct/d2 releases](https://github.com/terrastruct/d2/releases), verifies its SHA-256 checksum and installs it in `var/d2/<version>/`. Run it again with `--force` to reinstall. Add `/var/d2/` to your `.gitignore`, and run the command in your deployment (or Docker build) too.
 
-   The version is pinned (`d2.binary_version`, a version tested with the bundle). Prefer your own installation? [Install d2](https://d2lang.com/tour/install) in your `PATH` or set `d2.binary_path`: the bundle uses, in order, `d2.binary_path`, the downloaded binary, then `d2` from the `PATH`.
+   The version is pinned (`d2.binary.version`, a version tested with the bundle). Prefer your own installation? [Install d2](https://d2lang.com/tour/install) in your `PATH` or set `d2.binary.path`: the bundle uses, in order, `d2.binary.path`, the downloaded binary, then `d2` from the `PATH`.
 
 ### Without Symfony Flex
 
@@ -72,15 +72,14 @@ d2:
         # HTTP client service, e.g. a scoped client; a default client is used when it does not exist.
         http_client: http_client
 
-    # Name of the d2 executable looked up in the PATH, or path to it.
-    # ~ uses the binary installed by d2:download, then "d2" from the PATH.
-    binary_path: ~
-
-    # Version installed by bin/console d2:download.
-    binary_version: v0.9.0
-
-    # Where bin/console d2:download installs the binary.
-    install_dir: '%kernel.project_dir%/var/d2'
+    binary:
+        # Name of the d2 executable looked up in the PATH, or path to it.
+        # ~ uses the binary installed by d2:download, then "d2" from the PATH.
+        path: ~
+        # Version installed by bin/console d2:download.
+        version: v0.9.0
+        # Where bin/console d2:download installs the binary.
+        install_dir: '%kernel.project_dir%/var/d2'
 
     # Maximum rendering time in seconds, for the binary and Kroki; ~ disables the limit
     # (Kroki then uses the HTTP client defaults).
@@ -395,6 +394,18 @@ D2 syntax error at line 2, column 4: maps must be terminated with } in "page.htm
 ```
 
 (The mapping is exact for static bodies; Twig expressions printing several lines shift the lines after them.)
+
+## Backward compatibility
+
+From 1.0, the bundle follows [Semantic Versioning](https://semver.org): minor and patch releases do not break the public API, which is:
+
+- the `Core` namespace: `Renderer`, `VersionAwareRenderer` and the renderers, `Diagram`, `RenderOptions`, the `Theme`, `Layout` and `Format` enums and the exceptions;
+- `D2SymfonyBundle` and its configuration, the `d2.renderer` service (autowired as `Renderer`) and the `cache.d2` pool;
+- the Twig `|d2` and `|d2_data_uri` filters, the `d2_file()` function and the `{% d2 %}` tag;
+- `D2CommonMarkExtension` (service `d2.commonmark.extension`);
+- the `d2:download` and `d2:render` commands and their options.
+
+Classes and methods marked `@internal`, and the other `d2.*` service IDs, are implementation details that may change in any release.
 
 ## Roadmap
 

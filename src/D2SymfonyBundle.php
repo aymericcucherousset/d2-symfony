@@ -25,6 +25,7 @@ use Aymericcucherousset\D2Symfony\Twig\D2FileLoader;
 use Aymericcucherousset\D2Symfony\Twig\D2Runtime;
 use League\CommonMark\Extension\ExtensionInterface as CommonMarkExtension;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -41,9 +42,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *     renderer: 'binary'|'kroki'|'chain',
  *     chain: non-empty-list<'binary'|'kroki'>,
  *     kroki: array{base_url: string, http_client: string},
- *     binary_path: string|null,
- *     binary_version: string,
- *     install_dir: string,
+ *     binary: array{path: string|null, version: string, install_dir: string},
  *     timeout: int|float|null,
  *     defaults: array{
  *         theme: int|null,
@@ -67,11 +66,18 @@ final class D2SymfonyBundle extends AbstractBundle
     private const CACHE_POOL = 'cache.d2';
     private const RENDERERS = ['binary', 'kroki'];
 
+    /** Options moved under "binary" in 1.0, old name => new name. */
+    private const MOVED_BINARY_OPTIONS = ['binary_path' => 'path', 'binary_version' => 'version', 'install_dir' => 'install_dir'];
+
     protected string $extensionAlias = 'd2';
 
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $config): bool => \is_array($config) && [] !== array_intersect_key($config, self::MOVED_BINARY_OPTIONS))
+                ->then(static fn (array $config): never => throw self::movedBinaryOptions(array_intersect_key(self::MOVED_BINARY_OPTIONS, $config)))
+            ->end()
             ->children()
                 ->enumNode('renderer')
                     ->info('How diagrams are rendered: "binary" (local d2), "kroki" (Kroki server over HTTP) or "chain" (each renderer of "chain" in order).')
@@ -107,26 +113,32 @@ final class D2SymfonyBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
-                ->scalarNode('binary_path')
-                    ->info('Name of the d2 executable looked up in the PATH, or path to it; null uses the binary installed by d2:download, then "d2" from the PATH.')
-                    ->defaultNull()
-                    ->validate()
-                        ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_string($value) || '' === $value))
-                        ->thenInvalid('The d2 binary path must be a non-empty string or null, %s given.')
+                ->arrayNode('binary')
+                    ->info('Local d2 binary used by the "binary" renderer, and installed by d2:download.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('path')
+                            ->info('Name of the d2 executable looked up in the PATH, or path to it; null uses the binary installed by d2:download, then "d2" from the PATH.')
+                            ->defaultNull()
+                            ->validate()
+                                ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_string($value) || '' === $value))
+                                ->thenInvalid('The d2 binary path must be a non-empty string or null, %s given.')
+                            ->end()
+                        ->end()
+                        ->scalarNode('version')
+                            ->info('Version of d2 installed by the d2:download command.')
+                            ->defaultValue(BinaryDownloader::DEFAULT_VERSION)
+                            ->validate()
+                                ->ifTrue(static fn (mixed $value): bool => !\is_string($value) || 1 !== preg_match('/^v?\d+\.\d+\.\d+$/', $value))
+                                ->thenInvalid('The d2 version must look like "v0.9.0", %s given.')
+                            ->end()
+                        ->end()
+                        ->scalarNode('install_dir')
+                            ->info('Directory where d2:download installs the binary.')
+                            ->defaultValue('%kernel.project_dir%/var/d2')
+                            ->cannotBeEmpty()
+                        ->end()
                     ->end()
-                ->end()
-                ->scalarNode('binary_version')
-                    ->info('Version of d2 installed by the d2:download command.')
-                    ->defaultValue(BinaryDownloader::DEFAULT_VERSION)
-                    ->validate()
-                        ->ifTrue(static fn (mixed $value): bool => !\is_string($value) || 1 !== preg_match('/^v?\d+\.\d+\.\d+$/', $value))
-                        ->thenInvalid('The d2 version must look like "v0.9.0", %s given.')
-                    ->end()
-                ->end()
-                ->scalarNode('install_dir')
-                    ->info('Directory where d2:download installs the binary.')
-                    ->defaultValue('%kernel.project_dir%/var/d2')
-                    ->cannotBeEmpty()
                 ->end()
                 ->scalarNode('timeout')
                     ->info('Maximum rendering time in seconds; null disables the limit.')
@@ -236,8 +248,8 @@ final class D2SymfonyBundle extends AbstractBundle
 
         $services->set('d2.binary_downloader', BinaryDownloader::class)
             ->args([
-                $config['install_dir'],
-                $config['binary_version'],
+                $config['binary']['install_dir'],
+                $config['binary']['version'],
                 service('http_client')->nullOnInvalid(),
             ]);
 
@@ -245,9 +257,10 @@ final class D2SymfonyBundle extends AbstractBundle
             ->args([service('d2.binary_downloader')])
             ->tag('console.command', ['command' => 'd2:download']);
 
-        // An explicit binary_path wins; otherwise use the downloaded binary, then "d2" from the PATH.
-        $binaries = null !== $config['binary_path'] ? [$config['binary_path']] : [
-            \sprintf('%s/v%s/%s', rtrim($config['install_dir'], '/\\'), ltrim($config['binary_version'], 'v'), '\\' === \DIRECTORY_SEPARATOR ? 'd2.exe' : 'd2'),
+        // An explicit binary path wins; otherwise use the downloaded binary, then "d2" from the PATH.
+        $binary = $config['binary'];
+        $binaries = null !== $binary['path'] ? [$binary['path']] : [
+            \sprintf('%s/v%s/%s', rtrim($binary['install_dir'], '/\\'), ltrim($binary['version'], 'v'), '\\' === \DIRECTORY_SEPARATOR ? 'd2.exe' : 'd2'),
             'd2',
         ];
 
@@ -255,7 +268,7 @@ final class D2SymfonyBundle extends AbstractBundle
             ->args([
                 $binaries,
                 null === $config['timeout'] ? null : (float) $config['timeout'],
-                'Run "bin/console d2:download" to install it, or set "d2.binary_path".',
+                'Run "bin/console d2:download" to install it, or set "d2.binary.path".',
             ]);
 
         $renderers = 'chain' === $config['renderer'] ? $config['chain'] : [$config['renderer']];
@@ -373,6 +386,33 @@ final class D2SymfonyBundle extends AbstractBundle
         $services->set($prefix.'data_collector', D2DataCollector::class)
             ->args([service($prefix.'tracer')])
             ->tag('data_collector', ['id' => 'd2', 'template' => '@D2Symfony/Collector/d2.html.twig']);
+    }
+
+    /**
+     * Tells where options of 0.x moved, instead of the generic "unrecognized option" error.
+     *
+     * @param array<string, string> $moved old option name => new option name under "binary"
+     */
+    private static function movedBinaryOptions(array $moved): InvalidConfigurationException
+    {
+        return new InvalidConfigurationException(\sprintf(
+            'The %s %s moved under "d2.binary": use %s instead.',
+            self::enumerate(array_map(static fn (string $old): string => '"d2.'.$old.'"', array_keys($moved))),
+            1 === \count($moved) ? 'option' : 'options',
+            self::enumerate(array_map(static fn (string $new): string => '"d2.binary.'.$new.'"', array_values($moved))),
+        ));
+    }
+
+    /**
+     * Joins names as "a, b and c".
+     *
+     * @param list<string> $names
+     */
+    private static function enumerate(array $names): string
+    {
+        $last = array_pop($names);
+
+        return [] === $names ? (string) $last : implode(', ', $names).' and '.$last;
     }
 
     private static function createRenderOptions(mixed $options): RenderOptions

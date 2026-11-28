@@ -21,6 +21,8 @@ use League\CommonMark\Renderer\NodeRendererInterface;
  *
  * Other fenced code blocks are left to the next renderer (the default
  * `<pre><code>` one), as are empty `d2` blocks.
+ *
+ * @internal
  */
 final readonly class D2CodeBlockRenderer implements NodeRendererInterface
 {

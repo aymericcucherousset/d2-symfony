@@ -11,6 +11,8 @@ use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
  *
  * Paths are relative to the root directory. Paths escaping it (`../`, absolute paths,
  * symbolic links pointing outside of it) and files without the `.d2` extension are rejected.
+ *
+ * @internal
  */
 final readonly class D2FileLoader
 {
