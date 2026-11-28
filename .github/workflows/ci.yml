@@ -68,29 +68,61 @@ jobs:
         run: vendor/bin/deptrac analyse --no-progress --report-uncovered --fail-on-uncovered --formatter=github-actions
 
   tests:
-    name: PHPUnit (PHP ${{ matrix.php }}, ${{ matrix.dependencies }} deps)
+    name: PHPUnit (PHP ${{ matrix.php }}, Symfony ${{ matrix.symfony }}, ${{ matrix.dependencies }} deps)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        # Every supported Symfony version on every PHP version it supports:
+        # 6.4 needs PHP 8.1+, 7.4 PHP 8.2+ and 8.x PHP 8.4+.
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+        symfony: ['6.4.*', '7.4.*', '8.*']
+        dependencies: [highest]
+        exclude:
+          - php: '8.2'
+            symfony: '8.*'
+          - php: '8.3'
+            symfony: '8.*'
+        # Lowest versions allowed by composer.json, on the lowest PHP version of each Symfony version.
         include:
           - php: '8.2'
+            symfony: '6.4.*'
             dependencies: lowest
           - php: '8.2'
-            dependencies: highest
-          - php: '8.5'
-            dependencies: highest
+            symfony: '7.4.*'
+            dependencies: lowest
+          - php: '8.4'
+            symfony: '8.*'
+            dependencies: lowest
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
+          tools: flex
           coverage: none
 
+      # Symfony Flex restricts every symfony/* package to this version.
       - uses: ramsey/composer-install@v3
+        env:
+          SYMFONY_REQUIRE: ${{ matrix.symfony }}
         with:
           dependency-versions: ${{ matrix.dependencies }}
+          custom-cache-suffix: symfony-${{ matrix.symfony }}
+
+      - name: Check installed versions
+        run: |
+          composer show symfony/http-kernel symfony/framework-bundle twig/twig league/commonmark phpunit/phpunit | grep -E '^(name|versions)'
+          # Fail instead of silently testing another Symfony version if Flex did not apply SYMFONY_REQUIRE.
+          installed="$(composer show symfony/http-kernel --format=json | jq -r '.versions[0]')"
+          expected="v${SYMFONY%\*}"
+          case "$installed" in
+            "$expected"*) ;;
+            *) echo "::error::symfony/http-kernel $installed installed, Symfony $SYMFONY expected"; exit 1 ;;
+          esac
+        env:
+          SYMFONY: ${{ matrix.symfony }}
 
       - name: Install d2 ${{ env.D2_VERSION }}
         run: |
