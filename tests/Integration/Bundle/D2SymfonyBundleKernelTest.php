@@ -11,6 +11,7 @@ use Aymericcucherousset\D2Symfony\Core\ChainRenderer;
 use Aymericcucherousset\D2Symfony\Core\Diagram;
 use Aymericcucherousset\D2Symfony\Core\Exception\BinaryNotFoundException;
 use Aymericcucherousset\D2Symfony\Core\Exception\NoRendererAvailableException;
+use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\KrokiRenderer;
 use Aymericcucherousset\D2Symfony\Core\Renderer;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
@@ -39,6 +40,7 @@ use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerAggregate;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Twig\Environment;
+use Twig\Error\RuntimeError;
 use Twig\Extra\TwigExtraBundle\TwigExtraBundle;
 
 final class D2SymfonyBundleKernelTest extends KernelTestCase
@@ -390,6 +392,54 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         self::assertStringStartsWith("<h1>Flow</h1>\n<svg>\narg:--theme=200\n", $output);
         self::assertStringContainsString("stdin:user -> app\n", $output);
         self::assertStringContainsString('<pre><code class="language-php">echo 1;', $output);
+    }
+
+    public function testMarkdownCanBeUntrustedAlone(): void
+    {
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('The fake d2 binary is a POSIX shell script.');
+        }
+
+        self::bootKernel(['config' => static function (TestKernel $kernel): void {
+            $kernel->addTestBundle(TwigExtraBundle::class);
+            $kernel->addTestConfig(static function (ContainerBuilder $container): void {
+                $container->loadFromExtension('d2', [
+                    'binary' => ['path' => self::FAKE_D2],
+                    'cache' => false,
+                    'defaults' => ['theme' => 200],
+                    'markdown' => ['untrusted' => true],
+                ]);
+            });
+        }]);
+        $container = self::getContainer();
+        $twig = $container->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        // Templates stay trusted.
+        self::assertEquals(new RenderOptions(theme: 200), $container->get('d2.default_options'));
+        self::assertStringContainsString('stdin:x: @shared', $twig->createTemplate("{{ 'x: @shared'|d2 }}")->render());
+
+        try {
+            $twig->createTemplate('{{ comment|markdown_to_html }}')->render(['comment' => "```d2\nx: @secret\n```\n"]);
+            self::fail('A Twig RuntimeError was expected.');
+        } catch (RuntimeError $e) {
+            self::assertInstanceOf(UnsafeSourceException::class, $e->getPrevious());
+        }
+
+        // The other default options still apply to Markdown.
+        $output = $twig->createTemplate('{{ comment|markdown_to_html }}')->render(['comment' => "```d2\nuser -> app\n```\n"]);
+        self::assertStringContainsString("arg:--theme=200\n", $output);
+    }
+
+    public function testEverySourceCanBeUntrusted(): void
+    {
+        self::bootKernel(['config' => static function (TestKernel $kernel): void {
+            $kernel->addTestConfig(static function (ContainerBuilder $container): void {
+                $container->loadFromExtension('d2', ['defaults' => ['untrusted' => true]]);
+            });
+        }]);
+
+        self::assertEquals(new RenderOptions(untrusted: true), self::getContainer()->get('d2.default_options'));
     }
 
     public function testCommonMarkExtensionCanBeAutowired(): void

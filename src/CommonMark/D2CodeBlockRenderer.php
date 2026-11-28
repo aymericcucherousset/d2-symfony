@@ -8,9 +8,11 @@ use Aymericcucherousset\D2Symfony\Core\Diagram;
 use Aymericcucherousset\D2Symfony\Core\Exception\D2Exception;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
+use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\Format;
 use Aymericcucherousset\D2Symfony\Core\Renderer;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
+use Aymericcucherousset\D2Symfony\Core\UntrustedSource;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Renderer\ChildNodeRendererInterface;
@@ -42,7 +44,9 @@ final readonly class D2CodeBlockRenderer implements NodeRendererInterface
 
     /**
      * @throws D2Exception
-     * @throws RenderException when D2 rejects the diagram; the message gives the Markdown line
+     * @throws RenderException       when D2 rejects the diagram; the message gives the Markdown line
+     * @throws UnsafeSourceException when the options mark the source as untrusted and it uses an unsafe feature
+     *                               (the message gives the Markdown line), or its SVG has active content
      */
     public function render(Node $node, ChildNodeRendererInterface $childRenderer): ?string
     {
@@ -54,6 +58,12 @@ final readonly class D2CodeBlockRenderer implements NodeRendererInterface
             $svg = $this->renderer->render(new Diagram($node->getLiteral(), $this->options));
         } catch (RenderException $e) {
             throw self::locate($e, $node->getStartLine());
+        } catch (UnsafeSourceException $e) {
+            throw self::locateUnsafe($e, $node->getStartLine());
+        }
+
+        if ($this->options->untrusted) {
+            UntrustedSource::checkSvg($svg);
         }
 
         // An XML declaration is not valid inside an HTML document; CommonMark separates blocks itself.
@@ -74,12 +84,23 @@ final readonly class D2CodeBlockRenderer implements NodeRendererInterface
             return $e;
         }
 
-        $d2Line = $e->getD2Line();
-        $location = null === $d2Line
+        return new RenderException(\sprintf('%s (%s)', $e->getMessage(), self::location($fenceLine, $e->getD2Line())), $e->getD2Error(), $e);
+    }
+
+    private static function locateUnsafe(UnsafeSourceException $e, ?int $fenceLine): UnsafeSourceException
+    {
+        if (null === $fenceLine) {
+            return $e;
+        }
+
+        return new UnsafeSourceException(\sprintf('%s (%s)', $e->getMessage(), self::location($fenceLine, $e->getD2Line())), $e->getD2Line(), $e);
+    }
+
+    private static function location(int $fenceLine, ?int $d2Line): string
+    {
+        return null === $d2Line
             ? \sprintf('in the d2 code block at line %d of the Markdown document', $fenceLine)
             // The D2 source starts on the line after the opening fence.
             : \sprintf('at line %d of the Markdown document', $fenceLine + $d2Line);
-
-        return new RenderException(\sprintf('%s (%s)', $e->getMessage(), $location), $e->getD2Error(), $e);
     }
 }

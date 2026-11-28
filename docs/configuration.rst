@@ -52,6 +52,7 @@ values:
             font_italic: null
             font_bold: null
             font_semibold: null
+            untrusted: false    # sources come from users, see the security page
 
         # Cache rendered diagrams so each one is rendered only once.
         cache:
@@ -67,6 +68,11 @@ values:
             # Directory that d2_file() paths are relative to; files outside of it
             # cannot be rendered.
             root_dir: '%kernel.project_dir%'
+
+        markdown:
+            # Treat d2 code blocks of Markdown documents as written by untrusted
+            # users (e.g. comments), even when "defaults.untrusted" is false.
+            untrusted: false
 
 Run ``php bin/console config:dump-reference d2`` to print this reference for
 your installed version, and ``php bin/console debug:config d2`` to see the
@@ -167,9 +173,10 @@ renderer.
 ------------
 
 The render options applied to every diagram rendered by Twig, Markdown and
-``d2:render``, unless overridden. ``null`` (or ``false`` for ``sketch`` and
-``center``) means "use the d2 default". The options are described in
-:ref:`render-options`.
+``d2:render``, unless overridden. ``null`` (or ``false`` for ``sketch``,
+``center`` and ``untrusted``) means "use the d2 default". The options are
+described in :ref:`render-options`; ``untrusted: true`` treats every source as
+written by users (see :doc:`security`).
 
 In PHP configuration files, ``theme``, ``dark_theme`` and ``layout`` also accept
 the ``Theme`` and ``Layout`` enums:
@@ -257,6 +264,19 @@ compiled. ``null`` enables it when ``kernel.debug`` is false. See
 
 The directory that ``d2_file()`` paths are relative to. Files outside of it, and
 files without the ``.d2`` extension, cannot be rendered.
+
+``markdown``
+------------
+
+``untrusted``
+~~~~~~~~~~~~~
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether d2 code blocks of Markdown documents are untrusted: imports, icons,
+links, classes and SQL constraints are rejected, and the rendered SVG is checked
+(see :doc:`security`). Templates and ``.d2`` files stay trusted. Markdown blocks
+are always untrusted when ``defaults.untrusted`` is ``true``.
 
 Services
 --------

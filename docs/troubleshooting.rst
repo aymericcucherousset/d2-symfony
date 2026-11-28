@@ -144,6 +144,19 @@ Invalid Configuration or Options
     ``d2_file()`` only renders ``.d2`` files inside ``d2.twig.root_dir``: use a
     path relative to that directory, without ``../``.
 
+``Unsafe D2 source at line …: … not allowed in untrusted sources``
+    The diagram is marked untrusted (the ``untrusted`` option, or
+    ``d2.defaults.untrusted`` and ``d2.markdown.untrusted``) and uses a feature
+    that reads files on the server or injects markup: imports, ``icon``,
+    ``link``, ``class`` or ``constraint``. Remove it, or render the diagram as
+    trusted if its author is. The check also matches these words in labels
+    (``"link: here"``): reword them. See :doc:`security`.
+
+``The SVG rendered from an untrusted D2 source contains …``
+    d2 generated active content (a script, an event handler, a ``javascript:``
+    URL…) from an untrusted source: the diagram is not output. Please report the
+    source to the maintainers privately.
+
 The ``tala`` Layout Fails
 -------------------------
 

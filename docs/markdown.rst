@@ -100,10 +100,16 @@ source.
 
     When the Markdown comes from untrusted users:
 
+    * set the ``d2.markdown.untrusted`` option, or pass
+      ``new RenderOptions(untrusted: true)`` to your own extension: d2 imports
+      and icons read files on the server, and some keywords inject markup in the
+      page (see :doc:`security`);
     * set the ``html_input`` option of CommonMark to ``escape`` or ``strip``.
-      It applies to the raw HTML written in the Markdown, not to the diagrams,
-      which d2 generates and whose labels it escapes;
+      It applies to the raw HTML written in the Markdown, not to the diagrams;
     * keep ``d2.timeout`` low, since anyone can then submit diagrams that take
       long to lay out.
+
+    An unsafe diagram stops the conversion with an ``UnsafeSourceException``
+    giving the line in the Markdown document.
 
 .. _`league/commonmark`: https://commonmark.thephpleague.com

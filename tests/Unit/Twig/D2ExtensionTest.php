@@ -8,6 +8,7 @@ use Aymericcucherousset\D2Symfony\Core\CachedRenderer;
 use Aymericcucherousset\D2Symfony\Core\Diagram;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
+use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\Format;
 use Aymericcucherousset\D2Symfony\Core\Renderer;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
@@ -197,6 +198,73 @@ final class D2ExtensionTest extends TestCase
     {
         self::assertRuntimeErrorCausedByInvalidArgument("{{ 'a'|d2({ format: 'png' }) }}", 'cannot render to PNG; use the "d2_data_uri" filter instead');
         self::assertRuntimeErrorCausedByInvalidArgument("{% d2 with { format: 'pdf' } %}a -> b{% endd2 %}", 'cannot render to PDF');
+    }
+
+    public function testUntrustedSourceIsRejectedBeforeRendering(): void
+    {
+        $spy = new SpyRenderer();
+
+        try {
+            self::twig($spy, ['page' => '{{ comment|d2({ untrusted: true }) }}'])->render('page', ['comment' => "a -> b\nb.icon: /etc/passwd"]);
+            self::fail('A Twig RuntimeError was expected.');
+        } catch (RuntimeError $e) {
+            self::assertInstanceOf(UnsafeSourceException::class, $e->getPrevious());
+            self::assertStringContainsString('Unsafe D2 source at line 2: the "icon" keyword is not allowed in untrusted sources', $e->getMessage());
+        }
+
+        self::assertSame([], $spy->diagrams);
+    }
+
+    public function testUntrustedDefaultAppliesToEveryDiagram(): void
+    {
+        $twig = self::twig(new SpyRenderer(), ['page' => "{{ 'x: @secret'|d2 }}"], new RenderOptions(untrusted: true));
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('imports ("@file") are not allowed in untrusted sources');
+
+        $twig->render('page');
+    }
+
+    public function testUntrustedTagErrorGivesTheTemplateLine(): void
+    {
+        $template = "<h1>Flow</h1>\n{% d2 with { untrusted: true } %}\na -> b\nb.link: \"javascript:alert(1)\"\n{% endd2 %}";
+
+        try {
+            self::twig(new SpyRenderer(), ['page' => $template])->render('page');
+            self::fail('A Twig RuntimeError was expected.');
+        } catch (RuntimeError $e) {
+            // The body starts on line 3: D2 line 2 is template line 4.
+            self::assertSame(4, $e->getTemplateLine());
+            self::assertInstanceOf(UnsafeSourceException::class, $e->getPrevious());
+        }
+    }
+
+    public function testSvgOfAnUntrustedSourceIsChecked(): void
+    {
+        $renderer = new SpyRenderer('<svg><g class="YQ== x"><script>alert(1)</script></g></svg>');
+
+        try {
+            self::twig($renderer, ['page' => "{{ 'a'|d2({ untrusted: true }) }}"])->render('page');
+            self::fail('A Twig RuntimeError was expected.');
+        } catch (RuntimeError $e) {
+            self::assertInstanceOf(UnsafeSourceException::class, $e->getPrevious());
+            self::assertStringContainsString('contains a <script> element, so it is not output', $e->getMessage());
+        }
+    }
+
+    public function testSvgOfATrustedSourceIsOutputAsIs(): void
+    {
+        $svg = '<svg><a href="javascript:openHelp()"><text>help</text></a></svg>';
+
+        self::assertSame($svg, self::twig(new SpyRenderer($svg), ['page' => "{{ 'a'|d2 }}"])->render('page'));
+    }
+
+    public function testUntrustedFileErrorNamesTheFile(): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('(in D2 file "architecture.d2")');
+
+        self::twig(new SpyRenderer('<svg><script/></svg>'), ['page' => "{{ d2_file('architecture.d2', { untrusted: true }) }}"], diagramsDir: self::DIAGRAMS)->render('page');
     }
 
     private static function assertRuntimeErrorCausedByInvalidArgument(string $template, string $message, ?string $diagramsDir = null): void

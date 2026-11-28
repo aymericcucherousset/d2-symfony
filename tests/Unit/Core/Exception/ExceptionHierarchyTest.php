@@ -11,6 +11,7 @@ use Aymericcucherousset\D2Symfony\Core\Exception\NoRendererAvailableException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RemoteUnavailableException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RendererUnavailableException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
+use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\Exception\UnsupportedFormatException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,7 @@ final class ExceptionHierarchyTest extends TestCase
         yield 'RemoteUnavailableException' => [RemoteUnavailableException::class, \RuntimeException::class];
         yield 'NoRendererAvailableException' => [NoRendererAvailableException::class, \RuntimeException::class];
         yield 'UnsupportedFormatException' => [UnsupportedFormatException::class, \RuntimeException::class];
+        yield 'UnsafeSourceException' => [UnsafeSourceException::class, \InvalidArgumentException::class];
     }
 
     /**
@@ -56,6 +58,7 @@ final class ExceptionHierarchyTest extends TestCase
         yield 'UnsupportedFormatException' => [UnsupportedFormatException::class, true];
         yield 'RenderException' => [RenderException::class, false];
         yield 'InvalidArgumentException' => [InvalidArgumentException::class, false];
+        yield 'UnsafeSourceException' => [UnsafeSourceException::class, false];
     }
 
     /**

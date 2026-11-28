@@ -58,6 +58,9 @@ Option             Value                    Effect
 ``font_semibold``
 ``format``         ``svg``, ``png``,        output format, only for ``d2_data_uri``
                    ``pdf``                  (see :doc:`pdf`)
+``untrusted``      boolean                  the source comes from users: reject the d2 features
+                                            that read server files or inject markup (see
+                                            :doc:`security`)
 =================  =======================  =====================================================
 
 ``d2``, ``{% d2 %}`` and ``d2_file()`` always output inline SVG: asking them for
@@ -80,6 +83,8 @@ the same options:
 
 Twig variables and tags work inside the body. Their output is **not**
 HTML-escaped, since it is D2 source: d2 escapes labels in the generated SVG.
+A variable can therefore add any D2 to the diagram: when it holds user input,
+use the ``untrusted`` option (see :doc:`security`).
 
 When a D2 syntax error occurs, the error points to the template line of the
 faulty D2 line, so the Symfony error page highlights it. Tags whose body is
@@ -259,6 +264,9 @@ Exception                         Thrown when
                                   ``getFailures()`` returns each error
 ``InvalidArgumentException``      a diagram or an option is invalid (empty source, unknown
                                   option…)
+``UnsafeSourceException``         an untrusted source uses a feature that is not allowed
+                                  (``getD2Line()`` gives its line), or the SVG rendered from
+                                  it contains active content; see :doc:`security`
 ================================  ==========================================================
 
 ``BinaryNotFoundException``, ``RemoteUnavailableException``,

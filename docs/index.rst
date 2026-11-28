@@ -106,6 +106,7 @@ Learn More
     kroki
     markdown
     pdf
+    security
     troubleshooting
 
 .. _`D2`: https://d2lang.com

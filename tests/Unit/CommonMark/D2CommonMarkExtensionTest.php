@@ -8,6 +8,7 @@ use Aymericcucherousset\D2Symfony\CommonMark\D2CodeBlockRenderer;
 use Aymericcucherousset\D2Symfony\CommonMark\D2CommonMarkExtension;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
+use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\Format;
 use Aymericcucherousset\D2Symfony\Core\Renderer;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
@@ -127,12 +128,62 @@ final class D2CommonMarkExtensionTest extends TestCase
         self::convert(new FailingRenderer('layout timed out'), "Intro\n\n```d2\na -> b\n```\n");
     }
 
+    public function testUntrustedSourceErrorGivesTheMarkdownLine(): void
+    {
+        $spy = new SpyRenderer();
+
+        try {
+            // The fence is on line 3, so D2 line 2 is Markdown line 5.
+            self::convert($spy, "# Comment\n\n```d2\na -> b\nb.icon: /etc/passwd\n```\n", new RenderOptions(untrusted: true));
+            self::fail('An UnsafeSourceException should have been thrown.');
+        } catch (UnsafeSourceException $e) {
+            self::assertStringStartsWith('Unsafe D2 source at line 2: the "icon" keyword', $e->getMessage());
+            self::assertStringEndsWith('on the server (at line 5 of the Markdown document)', $e->getMessage());
+            self::assertSame(2, $e->getD2Line());
+            self::assertInstanceOf(UnsafeSourceException::class, $e->getPrevious());
+        }
+
+        self::assertSame([], $spy->diagrams);
+    }
+
+    public function testSvgOfAnUntrustedSourceIsChecked(): void
+    {
+        $this->expectException(UnsafeSourceException::class);
+        $this->expectExceptionMessage('contains a "javascript:" URL');
+
+        self::convert(new SpyRenderer('<svg><a href="javascript:alert(1)"></a></svg>'), "```d2\na\n```\n", new RenderOptions(untrusted: true));
+    }
+
     public function testOtherFormatsThanSvgAreRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Markdown d2 code blocks are rendered to inline SVG and cannot be rendered to PNG.');
 
         new D2CommonMarkExtension(new SpyRenderer(), new RenderOptions(format: Format::Png));
+    }
+
+    public function testErrorsOfNodesWithoutLineAreKept(): void
+    {
+        // Nodes built by hand, not parsed, have no start line.
+        $node = new FencedCode(3, '`', 0);
+        $node->setInfo('d2');
+        $node->setLiteral("a.icon: x\n");
+        $html = new HtmlRenderer((new CommonMarkConverter())->getEnvironment());
+
+        try {
+            (new D2CodeBlockRenderer(new FailingRenderer('-:1:3: unexpected text')))->render($node, $html);
+            self::fail('A RenderException should have been thrown.');
+        } catch (RenderException $e) {
+            self::assertSame('D2 syntax error at line 1, column 3: unexpected text', $e->getMessage());
+        }
+
+        try {
+            (new D2CodeBlockRenderer(new SpyRenderer(), new RenderOptions(untrusted: true)))->render($node, $html);
+            self::fail('An UnsafeSourceException should have been thrown.');
+        } catch (UnsafeSourceException $e) {
+            self::assertStringEndsWith('reads the file or downloads the URL of icons and images on the server', $e->getMessage());
+            self::assertNull($e->getPrevious());
+        }
     }
 
     public function testRendererIgnoresOtherNodes(): void

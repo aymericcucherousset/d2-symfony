@@ -25,9 +25,10 @@ final class ConfigurationTest extends TestCase
             'kroki' => ['base_url' => 'https://kroki.io', 'http_client' => 'http_client'],
             'binary' => ['path' => null, 'version' => 'v0.9.0', 'install_dir' => '%kernel.project_dir%/var/d2'],
             'timeout' => 60.0,
-            'defaults' => ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null],
+            'defaults' => ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null, 'untrusted' => false],
             'cache' => ['enabled' => true, 'pool' => 'cache.d2'],
             'twig' => ['prerender_static' => null, 'root_dir' => '%kernel.project_dir%'],
+            'markdown' => ['untrusted' => false],
         ], self::process([]));
     }
 
@@ -51,9 +52,11 @@ final class ConfigurationTest extends TestCase
                 'font_italic' => '/fonts/italic.ttf',
                 'font_bold' => '/fonts/bold.ttf',
                 'font_semibold' => '/fonts/semibold.ttf',
+                'untrusted' => true,
             ],
             'cache' => ['pool' => 'cache.redis', 'enabled' => true],
             'twig' => ['prerender_static' => false, 'root_dir' => '/srv/diagrams'],
+            'markdown' => ['untrusted' => true],
         ], self::process([
             'renderer' => 'chain',
             'chain' => ['kroki', 'binary'],
@@ -72,9 +75,11 @@ final class ConfigurationTest extends TestCase
                 'font_italic' => '/fonts/italic.ttf',
                 'font_bold' => '/fonts/bold.ttf',
                 'font_semibold' => '/fonts/semibold.ttf',
+                'untrusted' => true,
             ],
             'cache' => ['pool' => 'cache.redis'],
             'twig' => ['prerender_static' => false, 'root_dir' => '/srv/diagrams'],
+            'markdown' => ['untrusted' => true],
         ]));
     }
 
@@ -110,11 +115,11 @@ final class ConfigurationTest extends TestCase
     public function testNullDefaultsMeanD2Defaults(): void
     {
         self::assertSame(
-            ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null],
+            ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null, 'untrusted' => false],
             self::process(['defaults' => ['theme' => null, 'layout' => null, 'pad' => null]])['defaults'],
         );
         self::assertSame(
-            ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null],
+            ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null, 'untrusted' => false],
             self::process(['defaults' => null])['defaults'],
         );
     }

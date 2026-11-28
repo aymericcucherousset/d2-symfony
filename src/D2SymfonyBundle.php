@@ -35,6 +35,7 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Twig\Environment;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /**
@@ -56,9 +57,11 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *         font_italic: string|null,
  *         font_bold: string|null,
  *         font_semibold: string|null,
+ *         untrusted: bool,
  *     },
  *     cache: array{enabled: bool, pool: string},
  *     twig: array{prerender_static: bool|null, root_dir: string},
+ *     markdown: array{untrusted: bool},
  * }
  */
 final class D2SymfonyBundle extends AbstractBundle
@@ -171,6 +174,7 @@ final class D2SymfonyBundle extends AbstractBundle
                         ->scalarNode('font_italic')->info('Path to the .ttf file used for italic text (local binary only).')->defaultNull()->end()
                         ->scalarNode('font_bold')->info('Path to the .ttf file used for bold text (local binary only).')->defaultNull()->end()
                         ->scalarNode('font_semibold')->info('Path to the .ttf file used for semibold text (local binary only).')->defaultNull()->end()
+                        ->booleanNode('untrusted')->info('Treat every D2 source as written by untrusted users: reject imports, icons, links, classes and SQL constraints.')->defaultFalse()->end()
                     ->end()
                     ->validate()
                         ->always(static function (mixed $options): mixed {
@@ -215,6 +219,15 @@ final class D2SymfonyBundle extends AbstractBundle
                                 ->ifTrue(static fn (mixed $value): bool => !\is_string($value))
                                 ->thenInvalid('The root_dir option must be a directory path, %s given.')
                             ->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('markdown')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('untrusted')
+                            ->info('Treat d2 code blocks of Markdown documents as written by untrusted users (e.g. comments), even when "defaults.untrusted" is false.')
+                            ->defaultFalse()
                         ->end()
                     ->end()
                 ->end()
@@ -323,6 +336,7 @@ final class D2SymfonyBundle extends AbstractBundle
                 '$fontItalic' => $defaults['font_italic'],
                 '$fontBold' => $defaults['font_bold'],
                 '$fontSemibold' => $defaults['font_semibold'],
+                '$untrusted' => $defaults['untrusted'],
             ]);
 
         $services->set('d2.command.render', RenderCommand::class)
@@ -344,8 +358,12 @@ final class D2SymfonyBundle extends AbstractBundle
 
         if (ContainerBuilder::willBeAvailable('league/commonmark', CommonMarkExtension::class, ['aymericcucherousset/d2-symfony'])) {
             // The tag adds it to the converter of the |markdown_to_html filter (twig/extra-bundle).
+            $markdownOptions = $config['markdown']['untrusted'] && !$defaults['untrusted']
+                ? inline_service(RenderOptions::class)->factory([service('d2.default_options'), 'withUntrusted'])
+                : service('d2.default_options');
+
             $services->set('d2.commonmark.extension', D2CommonMarkExtension::class)
-                ->args([service('d2.renderer'), service('d2.default_options')])
+                ->args([service('d2.renderer'), $markdownOptions])
                 ->tag('twig.markdown.league_extension');
             $services->alias(D2CommonMarkExtension::class, 'd2.commonmark.extension');
         }
