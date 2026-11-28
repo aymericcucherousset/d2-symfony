@@ -138,6 +138,7 @@ Before 1.0, minor releases (`0.x`) could break the API; these breaks are flagged
 | [v0.4.0 — Kroki renderer](https://github.com/aymericcucherousset/d2-symfony/milestone/4) | HTTP renderer for environments where binaries cannot run. |
 | [v0.5.0 — Developer experience](https://github.com/aymericcucherousset/d2-symfony/milestone/5) | Profiler panel, rendering CLI, fully typed options. |
 | [v0.6.0 — Formats & integrations](https://github.com/aymericcucherousset/d2-symfony/milestone/6) | PNG/PDF output, `.d2` files, Markdown code blocks. |
+| [v0.7.0 — Hardening & feedback](https://github.com/aymericcucherousset/d2-symfony/milestone/8) | Untrusted sources, production load, feedback before freezing the API. |
 | [v1.0.0 — Stabilization](https://github.com/aymericcucherousset/d2-symfony/milestone/7) | Frozen API, complete documentation, release. |
 
 ## Development
