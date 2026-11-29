@@ -199,8 +199,8 @@ Command Line
 ``d2:render``
 ~~~~~~~~~~~~~
 
-The ``d2:render`` command renders a ``.d2`` file with the configured renderer
-and cache. The diagram goes to stdout unless ``--output`` (``-o``) is given:
+The ``d2:render`` command (registered when ``symfony/console`` is installed)
+renders a ``.d2`` file with the configured renderer and cache. The diagram goes to stdout unless ``--output`` (``-o``) is given:
 
 .. code-block:: terminal
 

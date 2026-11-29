@@ -35,11 +35,13 @@ Write [D2](https://d2lang.com) diagrams as text in your Twig templates and get i
 ## Installation
 
 ```bash
-composer require aymericcucherousset/d2-symfony
+composer require aymericcucherousset/d2-symfony symfony/http-client
 bin/console d2:download
 ```
 
 With [Symfony Flex](https://symfony.com/doc/current/setup/flex.html), the bundle is registered automatically; otherwise add `Aymericcucherousset\D2Symfony\D2SymfonyBundle::class => ['all' => true]` to `config/bundles.php`. Add `/var/d2/` to your `.gitignore`, and run `d2:download` when you deploy too. No configuration is required.
+
+`symfony/http-client` is only needed by `d2:download` and the Kroki renderer, and `symfony/console` by the commands: with d2 installed yourself, the bundle works with the local binary and Twig alone (see [Requirements](docs/index.rst#requirements)).
 
 ## Usage
 

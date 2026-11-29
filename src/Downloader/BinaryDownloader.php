@@ -28,12 +28,20 @@ final class BinaryDownloader
     private ?Platform $platform;
     private ?HttpClientInterface $client;
 
+    /** Optional dependencies needed to download the binary. */
+    private const REQUIREMENTS = ['symfony/http-client', 'ext-phar', 'ext-zlib'];
+
+    /**
+     * @param (\Closure(string): bool)|null $isAvailable tells whether a requirement ("symfony/http-client",
+     *                                                   "ext-phar"…) is installed; for tests
+     */
     public function __construct(
         private readonly string $installDir,
         string $version = self::DEFAULT_VERSION,
         ?HttpClientInterface $client = null,
         ?Platform $platform = null,
         private readonly string $baseUrl = self::DEFAULT_BASE_URL,
+        private readonly ?\Closure $isAvailable = null,
     ) {
         if (1 !== preg_match('/^v?(\d+\.\d+\.\d+)$/', $version, $matches)) {
             throw new InvalidArgumentException(\sprintf('The d2 version must look like "v0.9.0", "%s" given.', $version));
@@ -97,6 +105,8 @@ final class BinaryDownloader
             return $binaryPath;
         }
 
+        $this->checkRequirements();
+
         $platform = $this->getPlatform();
         $asset = $platform->assetName($this->version);
         $expectedChecksum = $this->fetchChecksum($asset);
@@ -136,6 +146,43 @@ final class BinaryDownloader
         }
 
         return $binaryPath;
+    }
+
+    /**
+     * @throws DownloadException when an optional dependency of the downloader is missing
+     */
+    private function checkRequirements(): void
+    {
+        $missing = array_values(array_filter(self::REQUIREMENTS, fn (string $requirement): bool => !$this->isAvailable($requirement)));
+        if ([] === $missing) {
+            return;
+        }
+
+        $packages = array_values(array_filter($missing, static fn (string $requirement): bool => !str_starts_with($requirement, 'ext-')));
+        $extensions = array_values(array_diff($missing, $packages));
+
+        $steps = [];
+        if ([] !== $packages) {
+            $steps[] = \sprintf('run "composer require %s"', implode(' ', $packages));
+        }
+        if ([] !== $extensions) {
+            $steps[] = \sprintf('enable the %s PHP %s', implode(' and ', array_map(static fn (string $extension): string => substr($extension, 4), $extensions)), 1 === \count($extensions) ? 'extension' : 'extensions');
+        }
+
+        throw new DownloadException(\sprintf('Downloading d2 requires %s: %s, or install d2 yourself and set "d2.binary.path".', implode(', ', $missing), implode(' and ', $steps)));
+    }
+
+    private function isAvailable(string $requirement): bool
+    {
+        if (null !== $this->isAvailable) {
+            return ($this->isAvailable)($requirement);
+        }
+
+        // The HTTP client is only needed when none is given.
+        return match ($requirement) {
+            'symfony/http-client' => null !== $this->client || class_exists(HttpClient::class),
+            default => \extension_loaded(substr($requirement, 4)),
+        };
     }
 
     private function fetchChecksum(string $asset): string

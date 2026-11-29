@@ -27,6 +27,23 @@ Requirements
 * the `d2 binary`_, which the bundle downloads for you (Linux, macOS and Windows
   on amd64 or arm64), or a Kroki server when binaries cannot run.
 
+Some features need an optional package, which most Symfony applications
+already have:
+
+==============================  ==============================================
+Package                         Needed for
+==============================  ==============================================
+``symfony/console``             the ``d2:download`` and ``d2:render`` commands
+``symfony/http-client``         ``d2:download`` and the Kroki renderer
+``ext-phar`` and ``ext-zlib``   ``d2:download`` (both are enabled by default)
+``symfony/twig-bundle``         the Twig filters, function and tag
+``league/commonmark``           Markdown code blocks (see :doc:`markdown`)
+==============================  ==============================================
+
+Without them, the bundle only registers what it can run: rendering with the
+local binary from Twig needs ``symfony/twig-bundle`` and nothing else from this
+list. A feature used without its package explains what to install.
+
 Installation
 ------------
 
@@ -37,7 +54,10 @@ Open a command console, enter your project directory and execute:
 
 .. code-block:: terminal
 
-    $ composer require aymericcucherousset/d2-symfony
+    $ composer require aymericcucherousset/d2-symfony symfony/http-client
+
+``symfony/http-client`` is used by the next step, to download d2. Leave it out
+if you install d2 yourself (see below) and do not use Kroki.
 
 Applications that use `Symfony Flex`_ are done: the bundle is registered
 automatically.

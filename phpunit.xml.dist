@@ -16,6 +16,10 @@
         <testsuite name="integration">
             <directory>tests/Integration</directory>
         </testsuite>
+        <!-- Run alone by the "Minimal install" CI job, without the optional dependencies; skipped otherwise. -->
+        <testsuite name="minimal">
+            <directory>tests/Minimal</directory>
+        </testsuite>
     </testsuites>
 
     <source>

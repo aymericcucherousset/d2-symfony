@@ -10,6 +10,7 @@ use Aymericcucherousset\D2Symfony\Downloader\Exception\ChecksumMismatchException
 use Aymericcucherousset\D2Symfony\Downloader\Exception\DownloadException;
 use Aymericcucherousset\D2Symfony\Downloader\Platform;
 use Aymericcucherousset\D2Symfony\Tests\Fixtures\FakeD2Release;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -189,6 +190,35 @@ final class BinaryDownloaderTest extends TestCase
         }
 
         self::assertSame([], self::filesIn($this->dir.'/install/v9.9.9'), 'The partial archive is removed.');
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
+    public static function missingRequirementsProvider(): iterable
+    {
+        yield 'HTTP client' => [['symfony/http-client'], 'Downloading d2 requires symfony/http-client: run "composer require symfony/http-client", or install d2 yourself and set "d2.binary.path".'];
+        yield 'one extension' => [['ext-zlib'], 'Downloading d2 requires ext-zlib: enable the zlib PHP extension, or install d2 yourself and set "d2.binary.path".'];
+        yield 'everything' => [['symfony/http-client', 'ext-phar', 'ext-zlib'], 'Downloading d2 requires symfony/http-client, ext-phar, ext-zlib: run "composer require symfony/http-client" and enable the phar and zlib PHP extensions, or install d2 yourself and set "d2.binary.path".'];
+    }
+
+    /**
+     * @param list<string> $missing
+     */
+    #[DataProvider('missingRequirementsProvider')]
+    public function testMissingRequirementsAreReportedBeforeDownloading(array $missing, string $message): void
+    {
+        $downloader = new BinaryDownloader($this->dir.'/install', FakeD2Release::VERSION, $this->release->client(), new Platform('linux', 'amd64'), 'https://example.com/releases/', static fn (string $requirement): bool => !\in_array($requirement, $missing, true));
+
+        try {
+            $downloader->download();
+            self::fail('A DownloadException was expected.');
+        } catch (DownloadException $e) {
+            self::assertSame($message, $e->getMessage());
+        }
+
+        self::assertSame([], $this->release->requestedUrls, 'Nothing is downloaded.');
+        self::assertFalse($downloader->isInstalled());
     }
 
     public function testVersionIsNormalized(): void

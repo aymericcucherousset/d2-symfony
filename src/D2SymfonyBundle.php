@@ -27,6 +27,7 @@ use League\CommonMark\Extension\ExtensionInterface as CommonMarkExtension;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -269,16 +270,22 @@ final class D2SymfonyBundle extends AbstractBundle
         /** @var D2Config $config */
         $services = $container->services();
 
-        $services->set('d2.binary_downloader', BinaryDownloader::class)
-            ->args([
-                $config['binary']['install_dir'],
-                $config['binary']['version'],
-                service('http_client')->nullOnInvalid(),
-            ]);
+        // The commands are registered with symfony/console only; d2:download also needs symfony/http-client,
+        // ext-phar and ext-zlib, which BinaryDownloader checks when it runs.
+        $hasConsole = self::isAvailable('symfony/console', Command::class);
 
-        $services->set('d2.command.download', DownloadCommand::class)
-            ->args([service('d2.binary_downloader')])
-            ->tag('console.command', ['command' => 'd2:download']);
+        if ($hasConsole) {
+            $services->set('d2.binary_downloader', BinaryDownloader::class)
+                ->args([
+                    $config['binary']['install_dir'],
+                    $config['binary']['version'],
+                    service('http_client')->nullOnInvalid(),
+                ]);
+
+            $services->set('d2.command.download', DownloadCommand::class)
+                ->args([service('d2.binary_downloader')])
+                ->tag('console.command', ['command' => 'd2:download']);
+        }
 
         // An explicit binary path wins; otherwise use the downloaded binary, then "d2" from the PATH.
         $binary = $config['binary'];
@@ -298,12 +305,18 @@ final class D2SymfonyBundle extends AbstractBundle
             ->args([
                 $binaries,
                 ...$timeouts,
-                'Run "bin/console d2:download" to install it, or set "d2.binary.path".',
+                $hasConsole
+                    ? 'Run "bin/console d2:download" to install it, or set "d2.binary.path".'
+                    : 'Install d2 (https://d2lang.com/tour/install), or set "d2.binary.path".',
             ]);
 
         $renderers = 'chain' === $config['renderer'] ? $config['chain'] : [$config['renderer']];
 
         if (\in_array('kroki', $renderers, true)) {
+            if (!self::isAvailable('symfony/http-client', HttpClient::class)) {
+                throw new \LogicException('The "kroki" renderer requires symfony/http-client. Try running "composer require symfony/http-client".');
+            }
+
             $services->set('d2.kroki.http_client', HttpClientInterface::class)
                 ->factory([self::class, 'createHttpClient'])
                 ->args([service($config['kroki']['http_client'])->nullOnInvalid()]);
@@ -357,11 +370,13 @@ final class D2SymfonyBundle extends AbstractBundle
                 '$untrusted' => $defaults['untrusted'],
             ]);
 
-        $services->set('d2.command.render', RenderCommand::class)
-            ->args([service('d2.renderer'), service('d2.default_options')])
-            ->tag('console.command', ['command' => 'd2:render']);
+        if ($hasConsole) {
+            $services->set('d2.command.render', RenderCommand::class)
+                ->args([service('d2.renderer'), service('d2.default_options')])
+                ->tag('console.command', ['command' => 'd2:render']);
+        }
 
-        if (ContainerBuilder::willBeAvailable('twig/twig', Environment::class, ['aymericcucherousset/d2-symfony'])) {
+        if (self::isAvailable('twig/twig', Environment::class)) {
             $services->set('d2.twig.extension', D2Extension::class)
                 ->args([$config['twig']['prerender_static'] ?? !$builder->getParameter('kernel.debug')])
                 ->tag('twig.extension');
@@ -374,7 +389,7 @@ final class D2SymfonyBundle extends AbstractBundle
                 ->tag('twig.runtime');
         }
 
-        if (ContainerBuilder::willBeAvailable('league/commonmark', CommonMarkExtension::class, ['aymericcucherousset/d2-symfony'])) {
+        if (self::isAvailable('league/commonmark', CommonMarkExtension::class)) {
             // The tag adds it to the converter of the |markdown_to_html filter (twig/extra-bundle).
             $markdownOptions = $config['markdown']['untrusted'] && !$defaults['untrusted']
                 ? inline_service(RenderOptions::class)->factory([service('d2.default_options'), 'withUntrusted'])
@@ -422,6 +437,16 @@ final class D2SymfonyBundle extends AbstractBundle
     private static function isConsole(string $sapi): bool
     {
         return \in_array($sapi, ['cli', 'phpdbg'], true);
+    }
+
+    /**
+     * Tells whether an optional package is installed, and not only for the development of another one.
+     *
+     * @param class-string $class a class or interface of the package
+     */
+    private static function isAvailable(string $package, string $class): bool
+    {
+        return ContainerBuilder::willBeAvailable($package, $class, ['aymericcucherousset/d2-symfony']);
     }
 
     private static function isValidTimeout(mixed $value): bool
