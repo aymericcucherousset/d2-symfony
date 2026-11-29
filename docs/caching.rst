@@ -27,6 +27,8 @@ Clear the cache with:
 Cache keys include the paths of the fonts, but not the font files: clear
 ``cache.d2`` after replacing a font file in place.
 
+.. _concurrent-requests:
+
 Concurrent Requests
 ~~~~~~~~~~~~~~~~~~~
 
@@ -160,6 +162,8 @@ Checklist
   (or ``d2.binary.path`` points to an installed binary);
 * ``cache:warmup`` runs after ``d2:download``;
 * ``cache.d2`` uses a backend shared by your servers if you have several;
-* ``d2.timeout`` suits your largest diagrams (60 seconds by default).
+* ``d2.timeout`` suits your largest dynamic diagrams (10 seconds by default),
+  and ``d2.console_timeout`` your largest static ones, pre-rendered by
+  ``cache:warmup`` (60 seconds by default).
 
 .. _`Symfony Cache Contracts`: https://symfony.com/doc/current/components/cache.html

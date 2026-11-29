@@ -17,7 +17,8 @@ Requirements
   export, d2 downloads Playwright and a headless Chromium into the cache
   directory of the user running PHP. That requires network access, a writable
   home directory, the system libraries Chromium depends on, and a
-  ``d2.timeout`` long enough for the download. PNG output to stdout also
+  ``d2.timeout`` (``d2.console_timeout`` in the console) long enough for the
+  download. PNG output to stdout also
   requires d2 v0.6.9 or later. Installing d2 v0.9.0 with ``d2:download`` avoids
   all of this.
 

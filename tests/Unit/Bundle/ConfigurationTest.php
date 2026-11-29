@@ -24,7 +24,8 @@ final class ConfigurationTest extends TestCase
             'chain' => ['binary', 'kroki'],
             'kroki' => ['base_url' => 'https://kroki.io', 'http_client' => 'http_client'],
             'binary' => ['path' => null, 'version' => 'v0.9.0', 'install_dir' => '%kernel.project_dir%/var/d2'],
-            'timeout' => 60.0,
+            'timeout' => 10.0,
+            'console_timeout' => 60.0,
             'defaults' => ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null, 'untrusted' => false],
             'cache' => ['enabled' => true, 'pool' => 'cache.d2'],
             'twig' => ['prerender_static' => null, 'root_dir' => '%kernel.project_dir%'],
@@ -40,6 +41,7 @@ final class ConfigurationTest extends TestCase
             'kroki' => ['base_url' => 'https://kroki.example.com/kroki', 'http_client' => 'kroki.client'],
             'binary' => ['path' => '/usr/local/bin/d2', 'version' => '0.8.1', 'install_dir' => '/opt/d2'],
             'timeout' => 12.5,
+            'console_timeout' => 120,
             'defaults' => [
                 'theme' => 200,
                 'dark_theme' => 201,
@@ -63,6 +65,7 @@ final class ConfigurationTest extends TestCase
             'kroki' => ['base_url' => 'https://kroki.example.com/kroki', 'http_client' => 'kroki.client'],
             'binary' => ['path' => '/usr/local/bin/d2', 'version' => '0.8.1', 'install_dir' => '/opt/d2'],
             'timeout' => 12.5,
+            'console_timeout' => 120,
             'defaults' => [
                 'theme' => 200,
                 'dark_theme' => 201,
@@ -95,10 +98,12 @@ final class ConfigurationTest extends TestCase
         self::assertSame(['enabled' => false, 'pool' => 'cache.d2'], self::process(['cache' => ['enabled' => false]])['cache']);
     }
 
-    public function testTimeoutAcceptsIntegersAndNull(): void
+    public function testTimeoutsAcceptIntegersAndNull(): void
     {
         self::assertSame(30, self::process(['timeout' => 30])['timeout']);
         self::assertNull(self::process(['timeout' => null])['timeout']);
+        self::assertSame(90, self::process(['console_timeout' => 90])['console_timeout']);
+        self::assertNull(self::process(['console_timeout' => null])['console_timeout']);
     }
 
     public function testEnumsAndIntegerScaleAreAcceptedInDefaults(): void
@@ -160,6 +165,9 @@ final class ConfigurationTest extends TestCase
         yield 'zero timeout' => [['timeout' => 0]];
         yield 'negative timeout' => [['timeout' => -1.5]];
         yield 'string timeout' => [['timeout' => 'abc']];
+        yield 'zero console timeout' => [['console_timeout' => 0]];
+        yield 'negative console timeout' => [['console_timeout' => -1.5]];
+        yield 'string console timeout' => [['console_timeout' => 'abc']];
         yield 'negative theme' => [['defaults' => ['theme' => -1]]];
         yield 'string theme' => [['defaults' => ['theme' => 'dark']]];
         yield 'negative pad' => [['defaults' => ['pad' => -1]]];

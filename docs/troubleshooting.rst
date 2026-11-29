@@ -76,10 +76,11 @@ Rendering Times Out
 
 .. code-block:: text
 
-    D2 rendering timed out after 60 seconds.
+    D2 rendering timed out after 10 seconds.
 
-Large diagrams can take long to lay out. Increase ``d2.timeout``, split the
-diagram, or try another layout engine. With
+Large diagrams can take long to lay out. Increase ``d2.timeout`` (web requests,
+10 seconds by default) or ``d2.console_timeout`` (console, 60 seconds by
+default), split the diagram, or try another layout engine. With
 Kroki, a timeout makes the server unavailable: a ``chain`` then moves on to its
 next renderer.
 

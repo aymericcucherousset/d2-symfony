@@ -307,6 +307,31 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
         );
     }
 
+    public function testConsoleTimeoutAppliesInTheConsole(): void
+    {
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('The fake d2 binary is a POSIX shell script.');
+        }
+
+        self::bootKernel(['config' => static function (TestKernel $kernel): void {
+            $kernel->addTestConfig(static function (ContainerBuilder $container): void {
+                $container->loadFromExtension('d2', [
+                    'binary' => ['path' => \dirname(self::FAKE_D2).'/fake-d2-sleep'],
+                    'timeout' => 30,
+                    'console_timeout' => 0.2,
+                    'cache' => false,
+                ]);
+            });
+        }]);
+
+        $renderer = self::getContainer()->get(Renderer::class);
+        self::assertInstanceOf(Renderer::class, $renderer);
+
+        $this->expectExceptionMessage('D2 rendering timed out after 0.2 seconds.');
+
+        $renderer->render(new Diagram('a -> b'));
+    }
+
     public function testInvalidConfigurationPreventsBoot(): void
     {
         $this->expectException(InvalidConfigurationException::class);
