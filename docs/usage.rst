@@ -46,7 +46,7 @@ Option             Value                    Effect
 =================  =======================  =====================================================
 ``theme``          theme ID, e.g. ``200``   theme of the diagram (see :ref:`themes`)
 ``dark_theme``     theme ID                 theme used when the browser is in dark mode
-``layout``         ``dagre``, ``elk``,      layout engine (``tala`` requires the TALA plugin)
+``layout``         ``dagre``, ``elk``,      layout engine (``tala`` requires d2 v0.10.0, or the TALA plugin)
                    ``tala``
 ``pad``            integer                  padding around the diagram, in pixels (d2: ``100``)
 ``scale``          number                   scale factor, e.g. ``0.5``; ``null`` fits the screen

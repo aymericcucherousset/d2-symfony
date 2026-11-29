@@ -6,6 +6,7 @@ namespace Aymericcucherousset\D2Symfony\Tests\Integration;
 
 use Aymericcucherousset\D2Symfony\Core\BinaryRenderer;
 use Aymericcucherousset\D2Symfony\Core\Diagram;
+use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
 use Aymericcucherousset\D2Symfony\Core\Exception\UnsafeSourceException;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
 use Aymericcucherousset\D2Symfony\Core\Theme;
@@ -15,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Proves, with the real d2 binary, what each feature rejected for untrusted sources does
- * to a trusted one, and that untrusted sources using it never reach d2.
+ * to a trusted one (depending on the d2 version), and that untrusted sources using it never reach d2.
  */
 final class UntrustedSourceTest extends TestCase
 {
@@ -33,30 +34,52 @@ final class UntrustedSourceTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * The source, what it leaks or injects, and what d2 v0.10.0 and later do with it: the same ("kept"),
+     * refuse it ("rejected") or escape the markup ("escaped"). Untrusted sources are rejected anyway,
+     * since the bundle may run an older d2 (d2.binary.path, the PATH) or Kroki, whose version is unknown.
+     *
+     * @return iterable<string, array{string, string, 'kept'|'rejected'|'escaped'}>
      */
     public static function attackProvider(): iterable
     {
         $fixtures = realpath(self::FIXTURES);
         self::assertIsString($fixtures);
+        $image = base64_encode((string) file_get_contents($fixtures.'/secret.png'));
 
         // The secret.d2 file is imported, so its labels end up in the SVG.
-        yield 'import of a server file' => ["x: @{$fixtures}/secret", 'IMPORTED-SECRET'];
-        yield 'spread import of a server file' => ["x: {...@\"{$fixtures}/secret\"}", 'IMPORTED-SECRET'];
-        // Any file used as an icon is embedded in the SVG, base64-encoded.
-        yield 'icon reading a server file' => ["a: {shape: image; icon: {$fixtures}/secret.txt}", base64_encode("FILE-SECRET\n")];
-        yield 'icon hidden by an escape' => ["a: {shape: image; i\\con: {$fixtures}/secret.txt}", base64_encode("FILE-SECRET\n")];
+        yield 'import of a server file' => ["x: @{$fixtures}/secret", 'IMPORTED-SECRET', 'kept'];
+        yield 'spread import of a server file' => ["x: {...@\"{$fixtures}/secret\"}", 'IMPORTED-SECRET', 'kept'];
+        // A file used as an icon is embedded in the SVG, base64-encoded: any file before v0.10.0, images since.
+        yield 'icon reading a server image' => ["a: {shape: image; icon: {$fixtures}/secret.png}", $image, 'kept'];
+        yield 'icon hidden by an escape' => ["a: {shape: image; i\\con: {$fixtures}/secret.png}", $image, 'kept'];
+        yield 'icon reading any server file' => ["a: {shape: image; icon: {$fixtures}/secret.txt}", base64_encode("FILE-SECRET\n"), 'rejected'];
         // The link is kept as is: clicking the shape runs the script.
-        yield 'javascript link' => ['a: {link: "javascript:alert(1)"}', 'href="javascript:alert(1)"'];
-        // Class names and SQL constraints are not escaped: the script element is injected.
-        yield 'class injection' => ['a: {class: "x\"><script>alert(1)</script>"}', '<script>alert(1)</script>'];
-        yield 'constraint injection' => ['t: {shape: sql_table; id: int {constraint: "</text><script>alert(1)</script>"}}', '<script>alert(1)</script>'];
+        yield 'javascript link' => ['a: {link: "javascript:alert(1)"}', 'href="javascript:alert(1)"', 'rejected'];
+        // Class names and SQL constraints are not escaped before v0.10.0: the script element is injected.
+        yield 'class injection' => ['a: {class: "x\\"><script>alert(1)</script>"}', '<script>alert(1)</script>', 'escaped'];
+        yield 'constraint injection' => ['t: {shape: sql_table; id: int {constraint: "</text><script>alert(1)</script>"}}', '<script>alert(1)</script>', 'escaped'];
     }
 
+    /**
+     * @param 'kept'|'rejected'|'escaped' $since010
+     */
     #[DataProvider('attackProvider')]
-    public function testTrustedSourcesMayUseTheFeature(string $source, string $evidence): void
+    public function testWhatD2DoesWithTrustedSources(string $source, string $evidence, string $since010): void
     {
-        self::assertStringContainsString($evidence, $this->renderer->render(new Diagram($source)));
+        $version = $this->renderer->getVersion();
+        $behavior = 1 === preg_match('/^v?(\d+\.\d+\.\d+)/', $version, $matches) && version_compare($matches[1], '0.10.0', '>=') ? $since010 : 'kept';
+
+        if ('rejected' === $behavior) {
+            $this->expectException(RenderException::class);
+        }
+
+        $svg = $this->renderer->render(new Diagram($source));
+
+        if ('kept' === $behavior) {
+            self::assertStringContainsString($evidence, $svg, \sprintf('d2 %s', $version));
+        } else {
+            self::assertStringNotContainsString($evidence, $svg, \sprintf('d2 %s', $version));
+        }
     }
 
     #[DataProvider('attackProvider')]

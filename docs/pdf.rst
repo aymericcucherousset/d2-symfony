@@ -11,7 +11,7 @@ Requirements
 * **The local binary.** Kroki only renders D2 to SVG: with the ``kroki``
   renderer, PNG and PDF throw an ``UnsupportedFormatException``, and a ``chain``
   moves on to the next renderer (e.g. the local binary).
-* **d2 v0.9.0 or later**, the version installed by ``d2:download``, renders PNG
+* **d2 v0.9.0 or later** (``d2:download`` installs v0.10.0) renders PNG
   and PDF itself: there is nothing else to install.
 * **Older d2 versions** render PNG and PDF with `Playwright`_: on the first
   export, d2 downloads Playwright and a headless Chromium into the cache
@@ -19,7 +19,7 @@ Requirements
   home directory, the system libraries Chromium depends on, and a
   ``d2.timeout`` (``d2.console_timeout`` in the console) long enough for the
   download. PNG output to stdout also
-  requires d2 v0.6.9 or later. Installing d2 v0.9.0 with ``d2:download`` avoids
+  requires d2 v0.6.9 or later. Installing d2 with ``d2:download`` avoids
   all of this.
 
 From PHP

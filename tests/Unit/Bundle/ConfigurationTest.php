@@ -23,7 +23,7 @@ final class ConfigurationTest extends TestCase
             'renderer' => 'binary',
             'chain' => ['binary', 'kroki'],
             'kroki' => ['base_url' => 'https://kroki.io', 'http_client' => 'http_client'],
-            'binary' => ['path' => null, 'version' => 'v0.9.0', 'install_dir' => '%kernel.project_dir%/var/d2'],
+            'binary' => ['path' => null, 'version' => 'v0.10.0', 'install_dir' => '%kernel.project_dir%/var/d2'],
             'timeout' => 10.0,
             'console_timeout' => 60.0,
             'defaults' => ['theme' => null, 'dark_theme' => null, 'layout' => null, 'pad' => null, 'sketch' => false, 'center' => false, 'scale' => null, 'font_regular' => null, 'font_italic' => null, 'font_bold' => null, 'font_semibold' => null, 'untrusted' => false],

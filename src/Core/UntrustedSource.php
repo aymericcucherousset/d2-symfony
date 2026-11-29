@@ -36,9 +36,9 @@ final class UntrustedSource
      * Imports: an "@" that does not follow a character of a word or a quote, e.g. "x: @file",
      * "...@file", "x:@'file'", but not "user@example.com" or "x: '@user'".
      *
-     * Keywords: followed by a colon, and not preceded by a character of a word (d2 keywords are
-     * case-sensitive and quoted keys are not keywords; both are rejected anyway). Non-ASCII
-     * characters may be whitespace for d2, so they never make a match fail.
+     * Keywords: followed by a colon, and not preceded by a character of a word, in any case (d2
+     * v0.10.0 and later ignore the case of unquoted keywords; quoted keys are not keywords, but are
+     * rejected anyway). Non-ASCII characters may be whitespace for d2, so they never make a match fail.
      */
     private const PATTERN = '/(?<import>(?<![A-Za-z0-9_+\-"\'])@)|(?<![A-Za-z0-9_\-])(?<keyword>icon|link|class|constraint)[\s\x80-\xff]*:/i';
 

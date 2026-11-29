@@ -19,6 +19,10 @@ use Symfony\Component\Process\Process;
  * (`d2 [options] - -`): no temporary file is written. PNG and PDF are requested
  * with `--stdout-format`; d2 v0.9.0 and later render them natively, older versions
  * download Playwright and Chromium on the first export and may not write PDF to stdout.
+ *
+ * Untrusted diagrams are rendered with `--allow-local-files=false` by d2 v0.10.0 and later, which then
+ * refuses imports and local images: a second line of defense behind the source check of {@see Diagram}.
+ * The version is read with `d2 --version` once per instance, only for untrusted diagrams.
  */
 final class BinaryRenderer implements VersionAwareRenderer
 {
@@ -52,11 +56,16 @@ final class BinaryRenderer implements VersionAwareRenderer
 
     public function render(Diagram $diagram): string
     {
-        return $this->run([...$diagram->options->toCliArguments(), '-', '-'], $diagram->source);
+        $arguments = $diagram->options->toCliArguments();
+        if ($diagram->options->untrusted && $this->canDisableLocalFiles()) {
+            $arguments[] = '--allow-local-files=false';
+        }
+
+        return $this->run([...$arguments, '-', '-'], $diagram->source);
     }
 
     /**
-     * Returns the version reported by `d2 --version` (e.g. "v0.9.0"), computed once per instance.
+     * Returns the version reported by `d2 --version` (e.g. "v0.10.0"), computed once per instance.
      */
     public function getVersion(): string
     {
@@ -103,6 +112,15 @@ final class BinaryRenderer implements VersionAwareRenderer
         }
 
         return $output;
+    }
+
+    /**
+     * Tells whether d2 has the --allow-local-files flag (v0.10.0 and later). An unknown version, e.g. of a
+     * build from source, is assumed not to have it, so that the flag never makes a render fail.
+     */
+    private function canDisableLocalFiles(): bool
+    {
+        return 1 === preg_match('/^v?(\d+\.\d+\.\d+)/', $this->getVersion(), $matches) && version_compare($matches[1], '0.10.0', '>=');
     }
 
     private function resolveBinary(): string

@@ -6,7 +6,7 @@ The d2 Binary Is Not Found
 
 .. code-block:: text
 
-    The d2 binary was not found or is not executable (tried "…/var/d2/v0.9.0/d2", "d2"). Run "bin/console d2:download" to install it, or set "d2.binary.path".
+    The d2 binary was not found or is not executable (tried "…/var/d2/v0.10.0/d2", "d2"). Run "bin/console d2:download" to install it, or set "d2.binary.path".
 
 The bundle looks for d2 in this order: ``d2.binary.path``, the binary installed
 by ``d2:download``, then ``d2`` from the ``PATH``.
@@ -83,6 +83,10 @@ Large diagrams can take long to lay out. Increase ``d2.timeout`` (web requests,
 default), split the diagram, or try another layout engine. With
 Kroki, a timeout makes the server unavailable: a ``chain`` then moves on to its
 next renderer.
+
+Since v0.10.0, d2 lays out at most 1,024 objects and 1,024 connections per graph
+with ``dagre`` and ``elk``: split larger diagrams into `boards`_, or arrange
+unconnected shapes in a grid (``grid-columns``).
 
 Kroki Errors
 ------------
@@ -161,9 +165,9 @@ Invalid Configuration or Options
 The ``tala`` Layout Fails
 -------------------------
 
-``tala`` is a proprietary layout engine distributed as a d2 plugin. Install the
-`TALA plugin`_ next to the d2 binary used by the bundle, or use ``dagre`` (the
-default) or ``elk``.
+``tala`` is built into d2 v0.10.0 and later, the version installed by
+``d2:download``. Older versions need the `TALA plugin`_ next to the d2 binary
+used by the bundle: upgrade d2, or use ``dagre`` (the default) or ``elk``.
 
 PNG or PDF Export Fails
 -----------------------
@@ -184,9 +188,10 @@ Getting Help
 
 Check the `issues`_ of the bundle, and open a new one with the full error
 message and the versions of PHP, Symfony, the bundle and d2 (run the binary
-with ``--version``, e.g. ``var/d2/v0.9.0/d2 --version``).
+with ``--version``, e.g. ``var/d2/v0.10.0/d2 --version``).
 
 .. _`Install d2`: https://d2lang.com/tour/install
 .. _`d2 releases`: https://github.com/d2lang/d2/releases
 .. _`TALA plugin`: https://github.com/terrastruct/tala
+.. _`boards`: https://d2lang.com/tour/composition/
 .. _`issues`: https://github.com/aymericcucherousset/d2-symfony/issues
