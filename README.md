@@ -9,7 +9,8 @@
 Write [D2](https://d2lang.com) diagrams as text in your Twig templates and get inline SVG, rendered by Symfony.
 
 > [!NOTE]
-> Early development (0.6): the API may change between minor versions. See the [roadmap](#roadmap).
+> Early development (0.7): the API may change between minor versions. See the [roadmap](#roadmap).
+> 0.7 is the last minor release before 1.0 freezes the API: [feedback](https://github.com/aymericcucherousset/d2-symfony/issues/new) is welcome.
 
 ![How a diagram is rendered: a Twig template uses the |d2 filter, which sends a Diagram to the BinaryRenderer; the d2 binary reads it on stdin and writes the SVG on stdout.](docs/images/example.svg)
 
