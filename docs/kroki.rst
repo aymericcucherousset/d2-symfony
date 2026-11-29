@@ -36,6 +36,12 @@ Using Kroki
         kroki:
             base_url: https://kroki.example.com # optional, defaults to https://kroki.io
 
+Kroki needs ``symfony/http-client``: the container fails to build without it.
+
+.. code-block:: terminal
+
+    $ composer require symfony/http-client
+
 Kroki is called through the ``http_client`` service of FrameworkBundle, so the
 `HTTP client`_ configuration (proxy, retries…) applies. Without it, a default
 client is created. Rendered diagrams are cached like any other (see
