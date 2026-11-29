@@ -9,17 +9,32 @@ use Aymericcucherousset\D2Symfony\Core\Diagram;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
+use Aymericcucherousset\D2Symfony\Tests\Fixtures\Psr6Pool;
 use Aymericcucherousset\D2Symfony\Tests\Fixtures\SpyRenderer;
 use Aymericcucherousset\D2Symfony\Tests\Fixtures\VersionedSpyRenderer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 final class CachedRendererTest extends TestCase
 {
-    public function testSecondIdenticalRenderDoesNotCallTheInnerRenderer(): void
+    /**
+     * Symfony Cache pools are read with Cache Contracts (get(), which locks), other pools with PSR-6.
+     *
+     * @return iterable<string, array{CacheItemPoolInterface}>
+     */
+    public static function poolProvider(): iterable
+    {
+        yield 'Cache Contracts' => [new ArrayAdapter()];
+        yield 'PSR-6' => [new Psr6Pool()];
+    }
+
+    #[DataProvider('poolProvider')]
+    public function testSecondIdenticalRenderDoesNotCallTheInnerRenderer(CacheItemPoolInterface $pool): void
     {
         $spy = new VersionedSpyRenderer();
-        $renderer = new CachedRenderer($spy, new ArrayAdapter());
+        $renderer = new CachedRenderer($spy, $pool);
 
         $first = $renderer->render(new Diagram('a -> b'));
         $second = $renderer->render(new Diagram('a -> b'));
@@ -28,9 +43,9 @@ final class CachedRendererTest extends TestCase
         self::assertSame(1, $spy->renderCalls);
     }
 
-    public function testCacheIsSharedBetweenInstancesUsingTheSamePool(): void
+    #[DataProvider('poolProvider')]
+    public function testCacheIsSharedBetweenInstancesUsingTheSamePool(CacheItemPoolInterface $pool): void
     {
-        $pool = new ArrayAdapter();
         $spy = new VersionedSpyRenderer();
 
         (new CachedRenderer($spy, $pool))->render(new Diagram('a -> b'));
@@ -73,11 +88,12 @@ final class CachedRendererTest extends TestCase
         self::assertStringContainsString('v2.0.0', $svg);
     }
 
-    public function testFailedRendersAreNotCached(): void
+    #[DataProvider('poolProvider')]
+    public function testFailedRendersAreNotCached(CacheItemPoolInterface $pool): void
     {
         $spy = new VersionedSpyRenderer();
         $spy->fail = true;
-        $renderer = new CachedRenderer($spy, new ArrayAdapter());
+        $renderer = new CachedRenderer($spy, $pool);
 
         try {
             $renderer->render(new Diagram('a -> {'));
@@ -89,6 +105,43 @@ final class CachedRendererTest extends TestCase
         $renderer->render(new Diagram('a -> {'));
 
         self::assertSame(2, $spy->renderCalls);
+    }
+
+    #[DataProvider('poolProvider')]
+    public function testCachedValuesOfAnotherTypeAreComputedAgain(CacheItemPoolInterface $pool): void
+    {
+        $spy = new VersionedSpyRenderer();
+        (new CachedRenderer($spy, $pool))->render(new Diagram('a -> b'));
+
+        // E.g. written by another version of the bundle, or by another application sharing the pool.
+        $values = $pool instanceof Psr6Pool ? $pool->inner : $pool;
+        self::assertInstanceOf(ArrayAdapter::class, $values);
+        foreach (array_keys($values->getValues()) as $key) {
+            $pool->save($pool->getItem($key)->set(str_starts_with($key, 'd2.svg.') ? '' : 42));
+        }
+
+        $renderer = new CachedRenderer($spy, $pool);
+        $svg = $renderer->render(new Diagram('a -> b'));
+        (new CachedRenderer($spy, $pool))->render(new Diagram('a -> b'));
+
+        self::assertSame('<svg data-version="v1.0.0">a -> b</svg>', $svg);
+        self::assertSame('v1.0.0', $renderer->getVersion());
+        self::assertSame(2, $spy->renderCalls, 'The empty document is rendered again, then cached.');
+        self::assertSame(2, $spy->versionCalls, 'The invalid version is computed again, then cached.');
+    }
+
+    #[DataProvider('poolProvider')]
+    public function testVersionExpiresAfterItsTtl(CacheItemPoolInterface $pool): void
+    {
+        $spy = new VersionedSpyRenderer();
+        (new CachedRenderer($spy, $pool, 1))->getVersion();
+        (new CachedRenderer($spy, $pool, 1))->getVersion();
+        self::assertSame(1, $spy->versionCalls);
+
+        usleep(1_100_000);
+        (new CachedRenderer($spy, $pool, 1))->getVersion();
+
+        self::assertSame(2, $spy->versionCalls);
     }
 
     public function testRendererWithoutVersionIsCachedToo(): void

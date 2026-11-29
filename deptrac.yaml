@@ -32,6 +32,8 @@ deptrac:
         - type: classNameRegex
           value: '#^Psr\\Cache\\#'
         - type: classNameRegex
+          value: '#^Symfony\\Contracts\\Cache\\#'
+        - type: classNameRegex
           value: '#^Psr\\Log\\#'
 
     # Any other third-party code (Symfony components, Twig, ...).
