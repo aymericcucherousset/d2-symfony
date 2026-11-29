@@ -104,7 +104,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "1.0.x-dev"
+            "dev-main": "0.7.x-dev"
         }
     },
     "minimum-stability": "stable",
