@@ -1,0 +1,7 @@
+#!/bin/sh
+# Like fake-d2-version, but each call takes 1 second, so that concurrent calls overlap.
+if [ -n "$D2_CALLS_FILE" ]; then echo "$*" >> "$D2_CALLS_FILE"; fi
+sleep 1
+if [ "$1" = "--version" ]; then echo "v9.9.9"; exit 0; fi
+cat > /dev/null
+printf '<svg>%s</svg>\n' "$*"

@@ -27,6 +27,25 @@ Clear the cache with:
 Cache keys include the paths of the fonts, but not the font files: clear
 ``cache.d2`` after replacing a font file in place.
 
+Concurrent Requests
+~~~~~~~~~~~~~~~~~~~
+
+On a cold cache (after a deployment or a ``cache:pool:clear``), many requests
+may need the same diagram at the same time. They do not each run d2: the first
+one renders the diagram while the others wait for it, then read it from the
+cache. The same goes for ``d2 --version``.
+
+This relies on the ``get()`` method of `Symfony Cache Contracts`_, implemented
+by every pool of the Symfony Cache component, ``cache.d2`` included. Note that:
+
+* the lock is local to each server: with several servers sharing ``cache.d2``,
+  each server renders a missing diagram at most once;
+* Symfony Cache does not lock in the CLI SAPI (console commands, and servers
+  running PHP in the CLI like RoadRunner or Swoole), nor on Windows;
+* a PSR-6 pool that does not implement Cache Contracts, set with
+  ``d2.cache.pool``, has no such protection: every request missing a diagram
+  renders it.
+
 Using Another Backend
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -142,3 +161,5 @@ Checklist
 * ``cache:warmup`` runs after ``d2:download``;
 * ``cache.d2`` uses a backend shared by your servers if you have several;
 * ``d2.timeout`` suits your largest diagrams (60 seconds by default).
+
+.. _`Symfony Cache Contracts`: https://symfony.com/doc/current/components/cache.html
