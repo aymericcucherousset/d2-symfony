@@ -7,6 +7,7 @@ namespace Aymericcucherousset\D2Symfony\Tests\Integration\Downloader;
 use Aymericcucherousset\D2Symfony\Core\BinaryRenderer;
 use Aymericcucherousset\D2Symfony\Downloader\BinaryDownloader;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 
 final class RealDownloadTest extends TestCase
@@ -37,7 +38,34 @@ final class RealDownloadTest extends TestCase
 
             self::assertSame(BinaryDownloader::DEFAULT_VERSION, (new BinaryRenderer($path))->getVersion());
         } finally {
-            (new Filesystem())->remove($dir);
+            self::remove($dir);
+        }
+    }
+
+    /**
+     * Windows deletes a file once its last handle is closed: right after d2.exe ran, or while an
+     * antivirus scans the new executable, the file is still there and rmdir() fails with "Directory
+     * not empty". Retry for a few seconds there, then leave the temporary directory to the system
+     * rather than failing the test.
+     */
+    private static function remove(string $dir): void
+    {
+        $filesystem = new Filesystem();
+
+        for ($attempt = 1;; ++$attempt) {
+            try {
+                $filesystem->remove($dir);
+
+                return;
+            } catch (IOException $e) {
+                if ('\\' !== \DIRECTORY_SEPARATOR) {
+                    throw $e;
+                }
+                if ($attempt >= 10) {
+                    return;
+                }
+                usleep(500_000);
+            }
         }
     }
 }
