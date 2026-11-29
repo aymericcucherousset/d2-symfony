@@ -35,8 +35,11 @@ values:
             # Directory where d2:download installs the binary.
             install_dir: '%kernel.project_dir%/var/d2'
 
-        # Maximum rendering time in seconds; null disables the limit.
-        timeout: 60.0
+        # Maximum rendering time in seconds during web requests; null disables the limit.
+        timeout: 10.0
+        # Maximum rendering time in seconds in the console (d2:render, cache:warmup,
+        # workers); null disables the limit.
+        console_timeout: 60.0
 
         # Render options applied to every diagram unless overridden; null means
         # "use the d2 default".
@@ -159,15 +162,41 @@ version.
 ``timeout``
 -----------
 
-**type**: ``float|null`` **default**: ``60.0``
+**type**: ``float|null`` **default**: ``10.0``
 
-The maximum rendering time in seconds, for the binary and for Kroki. ``null``
-disables the limit (Kroki then uses the defaults of the HTTP client).
+The maximum rendering time in seconds during web requests, for the binary and
+for Kroki. ``null`` disables the limit (Kroki then uses the defaults of the HTTP
+client).
 
 When the binary takes longer, a ``RenderException`` is thrown. When Kroki takes
 longer, the request fails like an unreachable server: a
 ``RemoteUnavailableException`` is thrown, and a ``chain`` moves on to its next
 renderer.
+
+Most diagrams render in well under a second, but large ones laid out with ELK
+or TALA can take several seconds. A render runs while the request waits, and
+holds a PHP worker: a long timeout lets a few slow diagrams (or, for diagrams
+written by users, a few malicious ones) occupy every worker. Raise it for large
+diagrams rather than disabling it, and keep it below ``max_execution_time``
+and the timeout of your web server, so the error is the one of the bundle.
+
+Diagrams are rendered once and then served from the cache (see
+:doc:`caching`): the timeout matters on a cold cache, after a deployment, a
+d2 upgrade or a change of the diagram. Requests waiting for the same diagram
+(see :ref:`concurrent-requests`) wait for the render of the first one.
+
+``console_timeout``
+-------------------
+
+**type**: ``float|null`` **default**: ``60.0``
+
+The maximum rendering time in seconds in the console (the ``cli`` and
+``phpdbg`` SAPIs): ``d2:render``, ``cache:warmup`` (which pre-renders static
+``{% d2 %}`` tags, see :ref:`prerendering`) and Messenger workers. Nobody waits
+for a page there, so a render may take longer. ``null`` disables the limit.
+
+Application servers running PHP in the console, like RoadRunner or Swoole, also
+use this timeout for web requests: set it to the value of ``timeout`` there.
 
 ``defaults``
 ------------

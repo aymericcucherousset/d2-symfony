@@ -24,6 +24,7 @@ use Aymericcucherousset\D2Symfony\Twig\D2Extension;
 use Aymericcucherousset\D2Symfony\Twig\D2FileLoader;
 use Aymericcucherousset\D2Symfony\Twig\D2Runtime;
 use League\CommonMark\Extension\ExtensionInterface as CommonMarkExtension;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -45,6 +46,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *     kroki: array{base_url: string, http_client: string},
  *     binary: array{path: string|null, version: string, install_dir: string},
  *     timeout: int|float|null,
+ *     console_timeout: int|float|null,
  *     defaults: array{
  *         theme: int|null,
  *         dark_theme: int|null,
@@ -144,11 +146,19 @@ final class D2SymfonyBundle extends AbstractBundle
                     ->end()
                 ->end()
                 ->scalarNode('timeout')
-                    ->info('Maximum rendering time in seconds; null disables the limit.')
+                    ->info('Maximum rendering time in seconds during web requests; null disables the limit.')
+                    ->defaultValue(10.0)
+                    ->validate()
+                        ->ifTrue(static fn (mixed $value): bool => !self::isValidTimeout($value))
+                        ->thenInvalid('The timeout must be a number greater than 0 or null, %s given.')
+                    ->end()
+                ->end()
+                ->scalarNode('console_timeout')
+                    ->info('Maximum rendering time in seconds in the console (d2:render, cache:warmup, workers); null disables the limit.')
                     ->defaultValue(60.0)
                     ->validate()
-                        ->ifTrue(static fn (mixed $value): bool => null !== $value && (!(\is_int($value) || \is_float($value)) || $value <= 0))
-                        ->thenInvalid('The timeout must be a number greater than 0 or null, %s given.')
+                        ->ifTrue(static fn (mixed $value): bool => !self::isValidTimeout($value))
+                        ->thenInvalid('The console timeout must be a number greater than 0 or null, %s given.')
                     ->end()
                 ->end()
                 ->arrayNode('defaults')
@@ -277,10 +287,17 @@ final class D2SymfonyBundle extends AbstractBundle
             'd2',
         ];
 
+        // The container is shared by the console and the web server: the timeout is chosen when the renderer is created.
+        $timeouts = [
+            null === $config['timeout'] ? null : (float) $config['timeout'],
+            null === $config['console_timeout'] ? null : (float) $config['console_timeout'],
+        ];
+
         $services->set('d2.renderer.binary', BinaryRenderer::class)
+            ->factory([self::class, 'createBinaryRenderer'])
             ->args([
                 $binaries,
-                null === $config['timeout'] ? null : (float) $config['timeout'],
+                ...$timeouts,
                 'Run "bin/console d2:download" to install it, or set "d2.binary.path".',
             ]);
 
@@ -292,10 +309,11 @@ final class D2SymfonyBundle extends AbstractBundle
                 ->args([service($config['kroki']['http_client'])->nullOnInvalid()]);
 
             $services->set('d2.renderer.kroki', KrokiRenderer::class)
+                ->factory([self::class, 'createKrokiRenderer'])
                 ->args([
                     service('d2.kroki.http_client'),
                     $config['kroki']['base_url'],
-                    null === $config['timeout'] ? null : (float) $config['timeout'],
+                    ...$timeouts,
                     service('logger')->nullOnInvalid(),
                 ])
                 ->tag('monolog.logger', ['channel' => 'd2']);
@@ -377,6 +395,38 @@ final class D2SymfonyBundle extends AbstractBundle
     public static function createHttpClient(?HttpClientInterface $client = null): HttpClientInterface
     {
         return $client ?? HttpClient::create();
+    }
+
+    /**
+     * Creates the binary renderer with the timeout of the console or of web requests, depending on the PHP SAPI.
+     *
+     * @internal
+     *
+     * @param list<string> $binaries
+     */
+    public static function createBinaryRenderer(array $binaries, ?float $timeout, ?float $consoleTimeout, string $notFoundHint, string $sapi = \PHP_SAPI): BinaryRenderer
+    {
+        return new BinaryRenderer($binaries, self::isConsole($sapi) ? $consoleTimeout : $timeout, $notFoundHint);
+    }
+
+    /**
+     * Creates the Kroki renderer with the timeout of the console or of web requests, depending on the PHP SAPI.
+     *
+     * @internal
+     */
+    public static function createKrokiRenderer(HttpClientInterface $client, string $baseUrl, ?float $timeout, ?float $consoleTimeout, ?LoggerInterface $logger = null, string $sapi = \PHP_SAPI): KrokiRenderer
+    {
+        return new KrokiRenderer($client, $baseUrl, self::isConsole($sapi) ? $consoleTimeout : $timeout, $logger);
+    }
+
+    private static function isConsole(string $sapi): bool
+    {
+        return \in_array($sapi, ['cli', 'phpdbg'], true);
+    }
+
+    private static function isValidTimeout(mixed $value): bool
+    {
+        return null === $value || ((\is_int($value) || \is_float($value)) && $value > 0);
     }
 
     /**
