@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Core: `BinaryRenderer` renders untrusted diagrams with `--allow-local-files=false` when d2 is v0.10.0 or later: d2 then refuses imports and local images itself, behind the source check of `Diagram`. The version is read with `d2 --version` once per renderer, only for untrusted diagrams; older or unknown versions are called as before.
+
+### Changed
+
+- Bundle: `d2:download` installs d2 [v0.10.0](https://github.com/d2lang/d2/releases/tag/v0.10.0) by default (`d2.binary.version`), downloaded from the new `d2lang/d2` repository. d2 v0.9.0 is still supported. Check your diagrams when upgrading d2: unquoted keywords ignore their case (quote a shape named `"STYLE"`), `dagre` and `elk` lay out at most 1,024 objects per graph, and `tala` is built in (no plugin needed). The "Rendering untrusted D2 sources" page now covers both versions: v0.10.0 rejects `javascript:` links and non-image icons, escapes class names and SQL constraints and refuses private network addresses for remote icons, but the `untrusted` option keeps rejecting every feature, as the bundle may run an older d2 or Kroki. The source check rejects keywords in any case.
+
 ## [0.7.0] - 2026-11-29
 
 0.7 hardens the bundle for production (diagrams written by users, cache stampedes, rendering timeouts, optional dependencies) and is the last minor release before 1.0, which will freeze the public API under the [backward compatibility policy](https://github.com/aymericcucherousset/d2-symfony#backward-compatibility). Please try it on a real project and [open an issue](https://github.com/aymericcucherousset/d2-symfony/issues/new) for anything that should change before then: names, configuration, defaults, missing features or rough edges.

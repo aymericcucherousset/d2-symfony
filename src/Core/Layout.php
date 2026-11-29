@@ -14,7 +14,7 @@ enum Layout: string
 
     case Elk = 'elk';
 
-    /** Requires the proprietary TALA plugin next to the d2 binary. */
+    /** Built into d2 v0.10.0 and later; older versions need the TALA plugin next to the d2 binary. */
     case Tala = 'tala';
 
     /**

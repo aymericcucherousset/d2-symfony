@@ -8,7 +8,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Builds a fake terrastruct/d2 release (archive + SHA256SUMS) served by a MockHttpClient.
+ * Builds a fake d2lang/d2 release (archive + SHA256SUMS) served by a MockHttpClient.
  */
 final class FakeD2Release
 {

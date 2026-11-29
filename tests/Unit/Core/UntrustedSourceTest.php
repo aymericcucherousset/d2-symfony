@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The sources below were checked against d2 v0.9.0: each rejected one reads a file,
- * makes a request or injects markup when rendered.
+ * The sources below were checked against d2 v0.9.0 and v0.10.0: each rejected one reads a file,
+ * makes a request or injects markup when rendered by one of them.
  */
 final class UntrustedSourceTest extends TestCase
 {
@@ -43,6 +43,9 @@ final class UntrustedSourceTest extends TestCase
         yield 'icon with spaces before the colon' => ['a: {icon   : x}', 'the "icon" keyword is not allowed in untrusted sources'];
         yield 'icon with a non-breaking space' => ["a: {icon\u{a0}: x}", 'the "icon" keyword is not allowed in untrusted sources'];
         yield 'icon in a class' => ['classes: {c: {icon: /etc/passwd}}', 'the "icon" keyword is not allowed in untrusted sources'];
+        // d2 v0.10.0 and later ignore the case of unquoted keywords.
+        yield 'uppercase icon' => ['a: {shape: image; ICON: /etc/passwd}', 'the "icon" keyword is not allowed in untrusted sources'];
+        yield 'capitalized link' => ['a: {Link: "javascript:alert(1)"}', 'the "link" keyword is not allowed in untrusted sources'];
 
         // Links keep their scheme: "javascript:" runs in the page.
         yield 'link' => ['a.link: "javascript:alert(1)"', 'the "link" keyword is not allowed in untrusted sources'];

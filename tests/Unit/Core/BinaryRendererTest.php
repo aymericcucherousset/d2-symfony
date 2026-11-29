@@ -151,6 +151,58 @@ final class BinaryRendererTest extends TestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function localFilesVersionProvider(): iterable
+    {
+        yield 'v0.10.0' => ['v0.10.0', true];
+        yield 'later version' => ['v1.2.3', true];
+        yield 'build from source' => ['0.10.1-HEAD', true];
+        yield 'v0.9.0' => ['v0.9.0', false];
+        yield 'unknown version' => ['unknown', false];
+    }
+
+    #[DataProvider('localFilesVersionProvider')]
+    public function testUntrustedDiagramsCannotReadLocalFilesWithD2010(string $version, bool $disabled): void
+    {
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('The fake d2 binary is a POSIX shell script.');
+        }
+
+        // Symfony Process passes $_ENV (not putenv() values) to child processes.
+        $_ENV['D2_FAKE_VERSION'] = $version;
+
+        try {
+            $svg = (new BinaryRenderer(self::BIN_DIR.'/fake-d2-version'))->render(new Diagram('a -> b', new RenderOptions(untrusted: true, sketch: true)));
+        } finally {
+            unset($_ENV['D2_FAKE_VERSION']);
+        }
+
+        self::assertSame($disabled ? "<svg>--sketch --allow-local-files=false - -</svg>\n" : "<svg>--sketch - -</svg>\n", $svg);
+    }
+
+    public function testTrustedDiagramsDoNotCheckTheVersion(): void
+    {
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('The fake d2 binary is a POSIX shell script.');
+        }
+
+        $callsFile = tempnam(sys_get_temp_dir(), 'd2-calls-');
+        self::assertIsString($callsFile);
+        $_ENV['D2_CALLS_FILE'] = $callsFile;
+
+        try {
+            $svg = (new BinaryRenderer(self::BIN_DIR.'/fake-d2-version'))->render(new Diagram('a -> b'));
+
+            self::assertSame("<svg>- -</svg>\n", $svg);
+            self::assertSame(['- -'], file($callsFile, \FILE_IGNORE_NEW_LINES), 'd2 --version is not run.');
+        } finally {
+            unset($_ENV['D2_CALLS_FILE']);
+            unlink($callsFile);
+        }
+    }
+
     public function testGetVersionFailureThrowsRenderException(): void
     {
         $this->expectException(RenderException::class);

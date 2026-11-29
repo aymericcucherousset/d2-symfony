@@ -15,27 +15,40 @@ Mark these sources as **untrusted**.
 What d2 Does With a Source
 --------------------------
 
-This audit was made with d2 v0.9.0, the version installed by ``d2:download``:
+This audit was made with d2 v0.9.0 and v0.10.0, the version installed by
+``d2:download``. v0.10.0 fixed several of these issues, but the bundle may run
+another version (``d2.binary.path``, the ``PATH``, or Kroki, whose d2 version is
+unknown), so the ``untrusted`` option below rejects all of them:
 
-======================================  =======================================================
-Feature                                 What happens
-======================================  =======================================================
-Imports: ``x: @file``, ``...@file``     d2 reads the ``.d2`` file, relative to the working
-                                        directory of PHP (``public/`` for web requests) or
-                                        absolute, and its content ends up in the diagram.
-Icons and images: ``icon: /path``       d2 embeds **any** file of the server in the SVG,
-                                        base64-encoded: ``icon: /app/.env`` discloses it.
-Remote icons: ``icon: http://…``        the server downloads the URL (server-side request
-                                        forgery: cloud metadata, internal services). PNG and
-                                        PDF exports download it too.
-Links: ``link: "javascript:…"``         the URL is kept: clicking the shape runs the script
-                                        in the page (XSS). ``data:`` URLs are kept as well.
-Classes: ``class: "x\"><script>…"``     the class name is written in the SVG without
-                                        escaping: the script element is injected (XSS).
-SQL tables: ``constraint: "<script>"``  the constraint is written without escaping (XSS).
-Labels, tooltips, ``|md``, code,        escaped or sanitized by d2: safe. Styles (colors,
-LaTeX, styles                           fonts, patterns…) are validated by d2.
-======================================  =======================================================
+======================================  ==========================================  ==========================================
+Feature                                 d2 v0.9.0                                   d2 v0.10.0
+======================================  ==========================================  ==========================================
+Imports: ``x: @file``, ``...@file``     d2 reads the ``.d2`` file, relative to the  same
+                                        working directory of PHP (``public/`` for
+                                        web requests) or absolute, and its content
+                                        ends up in the diagram.
+Icons and images: ``icon: /path``       d2 embeds **any** file of the server in     d2 embeds any **image** of the server (it
+                                        the SVG, base64-encoded: ``icon:            checks the content), and rejects other
+                                        /app/.env`` discloses it.                   files.
+Remote icons: ``icon: http://…``        the server downloads the URL (server-side   the server downloads public URLs only:
+                                        request forgery: cloud metadata, internal   private, loopback and link-local
+                                        services). PNG and PDF exports download it  addresses are refused.
+                                        too.
+Links: ``link: "javascript:…"``         the URL is kept: clicking the shape runs    d2 rejects unsafe URL schemes
+                                        the script in the page (XSS). ``data:``     (``javascript:``, ``data:``…).
+                                        URLs are kept as well.
+Classes: ``class: "x\"><script>…"``     the class name is written in the SVG        escaped.
+                                        without escaping: the script element is
+                                        injected (XSS).
+SQL tables: ``constraint: "<script>"``  the constraint is written without escaping  escaped.
+                                        (XSS).
+Labels, ``|md``, code, styles           escaped or sanitized by d2: safe (tooltips  same
+                                        and LaTeX too). Styles (colors, fonts,
+                                        patterns…) are validated by d2.
+======================================  ==========================================  ==========================================
+
+Since v0.10.0, d2 ignores the case of unquoted keywords (``ICON:`` is ``icon:``):
+the check below does too, with every version.
 
 The ``untrusted`` Option
 ------------------------
@@ -98,6 +111,11 @@ and an ``UnsafeSourceException`` is thrown, when it contains a ``<script>``,
 handler attribute (``onclick``…), or a URL whose scheme is not ``http``,
 ``https`` or ``mailto``. This protects the page should a d2 version let markup
 through. Calling ``Renderer::render()`` directly only runs the source check.
+
+With d2 v0.10.0 and later, the local binary also renders untrusted diagrams with
+``--allow-local-files=false``: d2 then refuses imports and local images itself,
+should one get past the source check. Kroki servers are configured by their
+operators: run a self-hosted instance for untrusted diagrams.
 
 Validate on Submission
 ~~~~~~~~~~~~~~~~~~~~~~

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  D2_VERSION: v0.9.0
+  D2_VERSION: v0.10.0
 
 jobs:
   coding-standards:
@@ -128,7 +128,7 @@ jobs:
 
       - name: Install d2 ${{ env.D2_VERSION }}
         run: |
-          curl -fsSL "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz" \
+          curl -fsSL "https://github.com/d2lang/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz" \
             | tar -xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/d2-${D2_VERSION}/bin" >> "$GITHUB_PATH"
 
@@ -158,7 +158,7 @@ jobs:
 
       - name: Install d2 ${{ env.D2_VERSION }}
         run: |
-          curl -fsSL "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz" \
+          curl -fsSL "https://github.com/d2lang/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz" \
             | tar -xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/d2-${D2_VERSION}/bin" >> "$GITHUB_PATH"
 

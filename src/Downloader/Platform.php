@@ -7,7 +7,7 @@ namespace Aymericcucherousset\D2Symfony\Downloader;
 use Aymericcucherousset\D2Symfony\Downloader\Exception\UnsupportedPlatformException;
 
 /**
- * Operating system and CPU architecture, as named in the terrastruct/d2 release assets.
+ * Operating system and CPU architecture, as named in the d2lang/d2 release assets.
  *
  * @internal
  */
@@ -49,7 +49,7 @@ final readonly class Platform
     }
 
     /**
-     * Returns the name of the release asset, e.g. "d2-v0.9.0-linux-amd64.tar.gz".
+     * Returns the name of the release asset, e.g. "d2-v0.10.0-linux-amd64.tar.gz".
      */
     public function assetName(string $version): string
     {
@@ -57,7 +57,7 @@ final readonly class Platform
     }
 
     /**
-     * Returns the path of the binary inside the release archive, e.g. "d2-v0.9.0/bin/d2".
+     * Returns the path of the binary inside the release archive, e.g. "d2-v0.10.0/bin/d2".
      */
     public function archiveEntry(string $version): string
     {

@@ -30,7 +30,7 @@ final class DownloadCommand extends Command
             ->addOption('force', 'f', InputOption::VALUE_NONE, 'Download the binary again even if it is already installed')
             ->setHelp(<<<'HELP'
                 The <info>%command.name%</info> command downloads the d2 binary for your platform from the
-                terrastruct/d2 GitHub releases, verifies its SHA-256 checksum and installs it in the
+                d2lang/d2 GitHub releases, verifies its SHA-256 checksum and installs it in the
                 <comment>d2.binary.install_dir</comment> directory (<comment>var/d2</comment> by default).
 
                 The version is set by <comment>d2.binary.version</comment>. A binary configured with

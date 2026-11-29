@@ -13,7 +13,7 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExcep
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Downloads the d2 binary published on the terrastruct/d2 GitHub releases,
+ * Downloads the d2 binary published on the d2lang/d2 GitHub releases,
  * verifies its SHA-256 checksum and installs it in "<installDir>/<version>/d2".
  *
  * @internal
@@ -21,8 +21,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class BinaryDownloader
 {
     /** Version tested in CI and installed by default. */
-    public const DEFAULT_VERSION = 'v0.9.0';
-    public const DEFAULT_BASE_URL = 'https://github.com/terrastruct/d2/releases/download';
+    public const DEFAULT_VERSION = 'v0.10.0';
+    public const DEFAULT_BASE_URL = 'https://github.com/d2lang/d2/releases/download';
 
     private readonly string $version;
     private ?Platform $platform;
@@ -44,7 +44,7 @@ final class BinaryDownloader
         private readonly ?\Closure $isAvailable = null,
     ) {
         if (1 !== preg_match('/^v?(\d+\.\d+\.\d+)$/', $version, $matches)) {
-            throw new InvalidArgumentException(\sprintf('The d2 version must look like "v0.9.0", "%s" given.', $version));
+            throw new InvalidArgumentException(\sprintf('The d2 version must look like "v0.10.0", "%s" given.', $version));
         }
 
         $this->version = 'v'.$matches[1];

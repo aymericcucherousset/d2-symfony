@@ -761,7 +761,7 @@ final class D2SymfonyBundleKernelTest extends KernelTestCase
     }
 
     /**
-     * Installs fake-d2-version where d2:download would put d2 v0.9.0, and returns the install directory.
+     * Installs fake-d2-version where d2:download would put the default d2 version, and returns the install directory.
      */
     private function installFakeBinary(): string
     {

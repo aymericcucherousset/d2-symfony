@@ -368,7 +368,7 @@ final class RenderOptionsTest extends TestCase
 
     public function testThemeEnumMatchesTheOfficialThemes(): void
     {
-        // IDs listed by "d2 themes" (d2 v0.9.0).
+        // IDs listed by "d2 themes" (d2 v0.9.0 and v0.10.0).
         $ids = array_map(static fn (Theme $theme): int => $theme->value, Theme::cases());
         sort($ids);
         self::assertSame([0, 1, 3, 4, 5, 6, 7, 8, 100, 101, 102, 103, 104, 105, 200, 201, 300, 301, 302, 303], $ids);
