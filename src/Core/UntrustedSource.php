@@ -27,6 +27,7 @@ final class UntrustedSource
     /** Keyword => why it is rejected. */
     private const KEYWORDS = [
         'icon' => 'd2 reads the file or downloads the URL of icons and images on the server',
+        'src' => 'd2 reads the file or downloads the URL of image shapes ("shape.src") on the server',
         'link' => 'd2 keeps the URL scheme of links, so a "javascript:" link would run in the page',
         'class' => 'd2 writes class names in the SVG without escaping them',
         'constraint' => 'd2 writes SQL table constraints in the SVG without escaping them',
@@ -37,10 +38,11 @@ final class UntrustedSource
      * "...@file", "x:@'file'", but not "user@example.com" or "x: '@user'".
      *
      * Keywords: followed by a colon, and not preceded by a character of a word, in any case (d2
-     * v0.10.0 and later ignore the case of unquoted keywords; quoted keys are not keywords, but are
-     * rejected anyway). Non-ASCII characters may be whitespace for d2, so they never make a match fail.
+     * v0.10.0 and later ignore the case of unquoted keywords). "src" is the image of a shape since d2
+     * v0.10.1 ("shape.src: /path", or "shape: {src: /path}"): a shape named "src" must be quoted.
+     * Non-ASCII characters may be whitespace for d2, so they never make a match fail.
      */
-    private const PATTERN = '/(?<import>(?<![A-Za-z0-9_+\-"\'])@)|(?<![A-Za-z0-9_\-])(?<keyword>icon|link|class|constraint)[\s\x80-\xff]*:/i';
+    private const PATTERN = '/(?<import>(?<![A-Za-z0-9_+\-"\'])@)|(?<![A-Za-z0-9_\-])(?<keyword>icon|src|link|class|constraint)[\s\x80-\xff]*:/i';
 
     /** Elements running scripts or loading documents. */
     private const ELEMENTS_PATTERN = '/<\s*(script|iframe|object|embed|foreignObject)\b|<\s*(set|animate)\b[^>]*\battributeName\s*=\s*["\']?\s*(?:xlink:)?href/i';
@@ -54,7 +56,7 @@ final class UntrustedSource
     private const ALLOWED_SCHEMES = ['http', 'https', 'mailto'];
 
     /**
-     * @throws UnsafeSourceException when the source uses imports, icons, links, classes or SQL constraints
+     * @throws UnsafeSourceException when the source uses imports, icons, image sources, links, classes or SQL constraints
      */
     public static function check(string $source): void
     {

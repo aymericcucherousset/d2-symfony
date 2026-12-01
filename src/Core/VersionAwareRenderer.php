@@ -15,7 +15,7 @@ use Aymericcucherousset\D2Symfony\Core\Exception\D2Exception;
 interface VersionAwareRenderer extends Renderer
 {
     /**
-     * Returns the version of the rendering engine, e.g. "v0.10.0".
+     * Returns the version of the rendering engine, e.g. "v0.10.1".
      *
      * @throws D2Exception when the version cannot be determined
      */

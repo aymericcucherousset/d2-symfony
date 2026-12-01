@@ -34,11 +34,12 @@ final class UntrustedSourceTest extends TestCase
     }
 
     /**
-     * The source, what it leaks or injects, and what d2 v0.10.0 and later do with it: the same ("kept"),
-     * refuse it ("rejected") or escape the markup ("escaped"). Untrusted sources are rejected anyway,
-     * since the bundle may run an older d2 (d2.binary.path, the PATH) or Kroki, whose version is unknown.
+     * The source, what it leaks or injects, what d2 v0.10.0 and later do with it: the same ("kept"),
+     * refuse it ("rejected") or escape the markup ("escaped"), and the d2 version that introduced the
+     * feature, if not v0.9.0. Untrusted sources are rejected anyway, since the bundle may run an older
+     * d2 (d2.binary.path, the PATH) or Kroki, whose version is unknown.
      *
-     * @return iterable<string, array{string, string, 'kept'|'rejected'|'escaped'}>
+     * @return iterable<string, array{0: string, 1: string, 2: 'kept'|'rejected'|'escaped', 3?: string}>
      */
     public static function attackProvider(): iterable
     {
@@ -53,6 +54,9 @@ final class UntrustedSourceTest extends TestCase
         yield 'icon reading a server image' => ["a: {shape: image; icon: {$fixtures}/secret.png}", $image, 'kept'];
         yield 'icon hidden by an escape' => ["a: {shape: image; i\\con: {$fixtures}/secret.png}", $image, 'kept'];
         yield 'icon reading any server file' => ["a: {shape: image; icon: {$fixtures}/secret.txt}", base64_encode("FILE-SECRET\n"), 'rejected'];
+        // Since v0.10.1, image shapes read their image like icons.
+        yield 'image shape reading a server image' => ["a: {shape: image; shape.src: {$fixtures}/secret.png}", $image, 'kept', '0.10.1'];
+        yield 'image shape reading any server file' => ["a: {shape: image; shape.src: {$fixtures}/secret.txt}", base64_encode("FILE-SECRET\n"), 'rejected', '0.10.1'];
         // The link is kept as is: clicking the shape runs the script.
         yield 'javascript link' => ['a: {link: "javascript:alert(1)"}', 'href="javascript:alert(1)"', 'rejected'];
         // Class names and SQL constraints are not escaped before v0.10.0: the script element is injected.
@@ -64,10 +68,13 @@ final class UntrustedSourceTest extends TestCase
      * @param 'kept'|'rejected'|'escaped' $since010
      */
     #[DataProvider('attackProvider')]
-    public function testWhatD2DoesWithTrustedSources(string $source, string $evidence, string $since010): void
+    public function testWhatD2DoesWithTrustedSources(string $source, string $evidence, string $since010, string $introducedIn = '0.9.0'): void
     {
         $version = $this->renderer->getVersion();
-        $behavior = 1 === preg_match('/^v?(\d+\.\d+\.\d+)/', $version, $matches) && version_compare($matches[1], '0.10.0', '>=') ? $since010 : 'kept';
+        if (!$this->isAtLeast($version, $introducedIn)) {
+            self::markTestSkipped(\sprintf('d2 %s does not have this feature, introduced in v%s.', $version, $introducedIn));
+        }
+        $behavior = $this->isAtLeast($version, '0.10.0') ? $since010 : 'kept';
 
         if ('rejected' === $behavior) {
             $this->expectException(RenderException::class);
@@ -115,5 +122,10 @@ final class UntrustedSourceTest extends TestCase
 
         self::assertStringStartsWith('<svg', $svg);
         self::assertStringContainsString('&lt;script&gt;', $svg);
+    }
+
+    private function isAtLeast(string $version, string $minimum): bool
+    {
+        return 1 === preg_match('/^v?(\d+\.\d+\.\d+)/', $version, $matches) && version_compare($matches[1], $minimum, '>=');
     }
 }

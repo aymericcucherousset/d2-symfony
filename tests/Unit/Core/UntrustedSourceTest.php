@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The sources below were checked against d2 v0.9.0 and v0.10.0: each rejected one reads a file,
+ * The sources below were checked against d2 v0.9.0, v0.10.0 and v0.10.1: each rejected one reads a file,
  * makes a request or injects markup when rendered by one of them.
  */
 final class UntrustedSourceTest extends TestCase
@@ -46,6 +46,16 @@ final class UntrustedSourceTest extends TestCase
         // d2 v0.10.0 and later ignore the case of unquoted keywords.
         yield 'uppercase icon' => ['a: {shape: image; ICON: /etc/passwd}', 'the "icon" keyword is not allowed in untrusted sources'];
         yield 'capitalized link' => ['a: {Link: "javascript:alert(1)"}', 'the "link" keyword is not allowed in untrusted sources'];
+
+        // Image shapes embed local images as base64, or download URLs, like icons (d2 v0.10.1 and later).
+        yield 'image source' => ['a: {shape: image; shape.src: /app/public/secret.png}', 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'dotted image source' => ["a.shape: image\na.shape.src: http://169.254.169.254/latest/meta-data/", 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'image source in a map' => ["a.shape: image\na.shape: {src: /app/public/secret.png}", 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'image source with spaces' => ['a: {shape: image; shape . src : x}', 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'uppercase image source' => ['a: {shape: image; shape.SRC: x}', 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'escaped image source' => ['a: {shape: image; shape.s\\rc: x}', 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'image source glob' => ["*.shape.src: x\na.shape: image", 'the "src" keyword is not allowed in untrusted sources'];
+        yield 'image source in a class' => ["classes: {c: {shape: image; shape.src: x}}\na.class: c", 'the "src" keyword is not allowed in untrusted sources'];
 
         // Links keep their scheme: "javascript:" runs in the page.
         yield 'link' => ['a.link: "javascript:alert(1)"', 'the "link" keyword is not allowed in untrusted sources'];
@@ -87,6 +97,10 @@ final class UntrustedSourceTest extends TestCase
         yield 'keyword without colon' => ['link -> icon'];
         yield 'markdown' => ["a: |md\n  # Title\n  **bold** [site](https://example.com)\n|"];
         yield 'sql table' => ['t: {shape: sql_table; id: int; name: varchar}'];
+        yield 'sql table with hyphenated names' => ['t: {shape: sql-table; id: int; org: int; primary-key: [id; org]}'];
+        yield 'words containing src' => ['srcset -> dst; my-src: x; src -> dst'];
+        yield 'quoted src key' => ['"src": Source code'];
+        yield 'annotation' => ['a: {annotation: "**Note** [docs](https://example.com)"}'];
     }
 
     #[DataProvider('safeSourceProvider')]

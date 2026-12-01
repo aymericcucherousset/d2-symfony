@@ -21,7 +21,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class BinaryDownloader
 {
     /** Version tested in CI and installed by default. */
-    public const DEFAULT_VERSION = 'v0.10.0';
+    public const DEFAULT_VERSION = 'v0.10.1';
     public const DEFAULT_BASE_URL = 'https://github.com/d2lang/d2/releases/download';
 
     private readonly string $version;

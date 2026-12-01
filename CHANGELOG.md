@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bundle: `d2:download` installs d2 [v0.10.1](https://github.com/d2lang/d2/releases/tag/v0.10.1) by default (`d2.binary.version`); d2 v0.9.0 and v0.10.0 are still supported. Check your diagrams when upgrading d2: `annotation` is now a reserved keyword (quote a shape named `"annotation"`), gradient angles follow CSS, and the underscore names (`sql_table`, `theme-id`…) are deprecated: d2 warns about them, which does not make a render fail. Set `d2.binary.version: v0.10.0` to stay on the previous version.
+- Security: the source check of untrusted diagrams rejects the `src` keyword, as the image shapes of d2 v0.10.1 (`shape: image; shape.src: /path`) embed server images and download URLs like icons. A shape named `src` must be quoted (`"src": Source`). The "Rendering untrusted D2 sources" page covers d2 v0.10.1, including the new image shapes and annotations, and `--allow-local-files=false` also stops image shapes from reading local files.
+
 ## [0.7.0] - 2026-11-29
 
 0.7 hardens the bundle for production (diagrams written by users, cache stampedes, rendering timeouts, optional dependencies), installs [d2 v0.10.0](https://github.com/d2lang/d2/releases/tag/v0.10.0) by default, and is the last minor release before 1.0, which will freeze the public API under the [backward compatibility policy](https://github.com/aymericcucherousset/d2-symfony#backward-compatibility). Please try it on a real project and [open an issue](https://github.com/aymericcucherousset/d2-symfony/issues/new) for anything that should change before then: names, configuration, defaults, missing features or rough edges.

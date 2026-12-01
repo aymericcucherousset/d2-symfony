@@ -6,7 +6,7 @@ The d2 Binary Is Not Found
 
 .. code-block:: text
 
-    The d2 binary was not found or is not executable (tried "…/var/d2/v0.10.0/d2", "d2"). Run "bin/console d2:download" to install it, or set "d2.binary.path".
+    The d2 binary was not found or is not executable (tried "…/var/d2/v0.10.1/d2", "d2"). Run "bin/console d2:download" to install it, or set "d2.binary.path".
 
 The bundle looks for d2 in this order: ``d2.binary.path``, the binary installed
 by ``d2:download``, then ``d2`` from the ``PATH``.
@@ -70,6 +70,12 @@ from, the bundle adds where to look:
 From PHP, ``RenderException::getD2Errors()`` lists every error, and
 ``getD2Error()`` returns the raw output of d2. To check a diagram on its own,
 run ``php bin/console d2:render diagram.d2 > /dev/null``.
+
+Since v0.10.1, ``annotation`` is a reserved keyword: quote a shape with that
+name (``"annotation" -> b``). The underscore names (``sql_table``,
+``stored_data``, ``theme-id`` in ``vars.d2-config``…) still work: d2 only warns
+about them, which does not make a render fail, but prefer ``sql-table``,
+``stored-data`` and ``theme``.
 
 Rendering Times Out
 -------------------
@@ -188,7 +194,7 @@ Getting Help
 
 Check the `issues`_ of the bundle, and open a new one with the full error
 message and the versions of PHP, Symfony, the bundle and d2 (run the binary
-with ``--version``, e.g. ``var/d2/v0.10.0/d2 --version``).
+with ``--version``, e.g. ``var/d2/v0.10.1/d2 --version``).
 
 .. _`Install d2`: https://d2lang.com/tour/install
 .. _`d2 releases`: https://github.com/d2lang/d2/releases
