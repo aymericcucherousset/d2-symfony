@@ -65,7 +65,7 @@ final class BinaryRenderer implements VersionAwareRenderer
     }
 
     /**
-     * Returns the version reported by `d2 --version` (e.g. "v0.10.0"), computed once per instance.
+     * Returns the version reported by `d2 --version` (e.g. "v0.10.1"), computed once per instance.
      */
     public function getVersion(): string
     {

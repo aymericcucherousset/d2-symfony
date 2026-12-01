@@ -15,13 +15,13 @@ Mark these sources as **untrusted**.
 What d2 Does With a Source
 --------------------------
 
-This audit was made with d2 v0.9.0 and v0.10.0, the version installed by
-``d2:download``. v0.10.0 fixed several of these issues, but the bundle may run
+This audit was made with d2 v0.9.0, v0.10.0 and v0.10.1, the version installed
+by ``d2:download``. v0.10.0 fixed several of these issues, but the bundle may run
 another version (``d2.binary.path``, the ``PATH``, or Kroki, whose d2 version is
 unknown), so the ``untrusted`` option below rejects all of them:
 
 ======================================  ==========================================  ==========================================
-Feature                                 d2 v0.9.0                                   d2 v0.10.0
+Feature                                 d2 v0.9.0                                   d2 v0.10.0 and v0.10.1
 ======================================  ==========================================  ==========================================
 Imports: ``x: @file``, ``...@file``     d2 reads the ``.d2`` file, relative to the  same
                                         working directory of PHP (``public/`` for
@@ -34,6 +34,8 @@ Remote icons: ``icon: http://…``        the server downloads the URL (server-s
                                         request forgery: cloud metadata, internal   private, loopback and link-local
                                         services). PNG and PDF exports download it  addresses are refused.
                                         too.
+Image shapes: ``shape.src: /path``      not supported.                              like icons: d2 embeds any **image** of the
+(d2 v0.10.1)                                                                        server, or downloads a public URL.
 Links: ``link: "javascript:…"``         the URL is kept: clicking the shape runs    d2 rejects unsafe URL schemes
                                         the script in the page (XSS). ``data:``     (``javascript:``, ``data:``…).
                                         URLs are kept as well.
@@ -42,6 +44,9 @@ Classes: ``class: "x\"><script>…"``     the class name is written in the SVG  
                                         injected (XSS).
 SQL tables: ``constraint: "<script>"``  the constraint is written without escaping  escaped.
                                         (XSS).
+Annotations: ``annotation: …``          not supported.                              Markdown, sanitized by d2: ``javascript:``
+(d2 v0.10.1)                                                                        links are dropped, unsupported HTML is
+                                                                                    rejected.
 Labels, ``|md``, code, styles           escaped or sanitized by d2: safe (tooltips  same
                                         and LaTeX too). Styles (colors, fonts,
                                         patterns…) are validated by d2.
@@ -97,12 +102,13 @@ or fallback: an unsafe source never reaches d2 or Kroki, whatever the format. An
 
     Unsafe D2 source at line 3: the "icon" keyword is not allowed in untrusted sources, d2 reads the file or downloads the URL of icons and images on the server
 
-The check rejects imports and the ``icon``, ``link``, ``class`` and
-``constraint`` keywords. It does not parse D2: it looks for them anywhere in the
-source, strings and comments included, after resolving backslash escapes like
-d2 does (``i\con`` is ``icon``). So it may reject a harmless source, such as a
-label containing ``link:``, but never lets a feature through. ``@`` is allowed
-inside a word or after a quote (``support@example.com``, ``'@user'``).
+The check rejects imports and the ``icon``, ``src`` (image shapes), ``link``,
+``class`` and ``constraint`` keywords. It does not parse D2: it looks for them
+anywhere in the source, strings and comments included, after resolving backslash
+escapes like d2 does (``i\con`` is ``icon``). So it may reject a harmless source,
+such as a label containing ``link:`` or a shape named ``src`` (quote it:
+``"src": Source``), but never lets a feature through. ``@`` is allowed inside a
+word or after a quote (``support@example.com``, ``'@user'``).
 
 As a second line of defense, ``d2``, ``{% d2 %}``, ``d2_file()`` and Markdown code
 blocks also check the SVG rendered from an untrusted source: it is not output,
@@ -113,7 +119,8 @@ handler attribute (``onclick``…), or a URL whose scheme is not ``http``,
 through. Calling ``Renderer::render()`` directly only runs the source check.
 
 With d2 v0.10.0 and later, the local binary also renders untrusted diagrams with
-``--allow-local-files=false``: d2 then refuses imports and local images itself,
+``--allow-local-files=false``: d2 then refuses imports and local images (icons
+and image shapes) itself,
 should one get past the source check. Kroki servers are configured by their
 operators: run a self-hosted instance for untrusted diagrams.
 

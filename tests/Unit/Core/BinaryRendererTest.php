@@ -157,6 +157,7 @@ final class BinaryRendererTest extends TestCase
     public static function localFilesVersionProvider(): iterable
     {
         yield 'v0.10.0' => ['v0.10.0', true];
+        yield 'v0.10.1' => ['v0.10.1', true];
         yield 'later version' => ['v1.2.3', true];
         yield 'build from source' => ['0.10.1-HEAD', true];
         yield 'v0.9.0' => ['v0.9.0', false];

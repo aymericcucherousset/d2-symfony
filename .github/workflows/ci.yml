@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  D2_VERSION: v0.10.0
+  D2_VERSION: v0.10.1
 
 jobs:
   coding-standards:

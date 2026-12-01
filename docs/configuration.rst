@@ -31,7 +31,7 @@ values:
             # the binary installed by d2:download, then "d2" from the PATH.
             path: null
             # Version of d2 installed by the d2:download command.
-            version: v0.10.0
+            version: v0.10.1
             # Directory where d2:download installs the binary.
             install_dir: '%kernel.project_dir%/var/d2'
 
@@ -146,10 +146,11 @@ from the ``PATH``.
 ``version``
 ~~~~~~~~~~~
 
-**type**: ``string`` **default**: ``v0.10.0``
+**type**: ``string`` **default**: ``v0.10.1``
 
-The d2 version installed by ``d2:download``, like ``v0.10.0`` or ``0.10.0``. The
-default is the version tested with the bundle; d2 v0.9.0 is supported too.
+The d2 version installed by ``d2:download``, like ``v0.10.1`` or ``0.10.1``. The
+default is the version tested with the bundle; d2 v0.9.0 and v0.10.0 are supported
+too.
 
 ``install_dir``
 ~~~~~~~~~~~~~~~

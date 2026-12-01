@@ -49,7 +49,7 @@ final readonly class Platform
     }
 
     /**
-     * Returns the name of the release asset, e.g. "d2-v0.10.0-linux-amd64.tar.gz".
+     * Returns the name of the release asset, e.g. "d2-v0.10.1-linux-amd64.tar.gz".
      */
     public function assetName(string $version): string
     {
@@ -57,7 +57,7 @@ final readonly class Platform
     }
 
     /**
-     * Returns the path of the binary inside the release archive, e.g. "d2-v0.10.0/bin/d2".
+     * Returns the path of the binary inside the release archive, e.g. "d2-v0.10.1/bin/d2".
      */
     public function archiveEntry(string $version): string
     {
