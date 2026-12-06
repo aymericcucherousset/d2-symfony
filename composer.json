@@ -98,6 +98,7 @@
         "cs": "php-cs-fixer check --diff",
         "cs-fix": "php-cs-fixer fix",
         "deptrac": "deptrac analyse",
+        "readme-diagram": "@php .github/scripts/readme-diagram.php",
         "coverage": [
             "@putenv XDEBUG_MODE=coverage",
             "phpunit --coverage-html=var/coverage --coverage-text --only-summary-for-coverage-text"

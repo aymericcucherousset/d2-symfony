@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Core: `animate_interval` render option (`RenderOptions::$animateInterval`, `withAnimateInterval()`, `animate_interval` in `merge()` and Twig) and `--animate-interval` option of `d2:render`: a diagram with steps, scenarios or layers is rendered as one animated SVG showing each board for that many milliseconds. It requires d2 v0.10.0 or later, which writes animated diagrams to stdout, and only renders to SVG: combining it with PNG or PDF throws an `InvalidArgumentException`. Kroki ignores it, with a warning. The option comes last in CLI arguments, so cache keys of other diagrams do not change.
+- The README diagram is now animated step by step, and rendered by the bundle itself with `composer readme-diagram`.
+
 ### Changed
 
 - Bundle: `d2:download` installs d2 [v0.10.1](https://github.com/d2lang/d2/releases/tag/v0.10.1) by default (`d2.binary.version`); d2 v0.9.0 and v0.10.0 are still supported. Check your diagrams when upgrading d2: `annotation` is now a reserved keyword (quote a shape named `"annotation"`), gradient angles follow CSS, and the underscore names (`sql_table`, `theme-id`…) are deprecated: d2 warns about them, which does not make a render fail. Set `d2.binary.version: v0.10.0` to stay on the previous version.

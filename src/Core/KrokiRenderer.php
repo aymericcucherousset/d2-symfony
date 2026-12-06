@@ -30,7 +30,7 @@ final class KrokiRenderer implements VersionAwareRenderer
 {
     public const DEFAULT_BASE_URL = 'https://kroki.io';
 
-    /** D2 option name => Kroki option name; other options (center, fonts) are not supported by Kroki. */
+    /** D2 option name => Kroki option name; other options (center, fonts, animate_interval) are not supported by Kroki. */
     private const SUPPORTED_OPTIONS = [
         'theme' => 'theme',
         'dark_theme' => 'dark-theme',

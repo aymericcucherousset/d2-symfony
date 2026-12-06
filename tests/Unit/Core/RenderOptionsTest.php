@@ -402,4 +402,60 @@ final class RenderOptionsTest extends TestCase
         // Other withers keep it.
         self::assertTrue($options->withSketch()->withFormat(Format::Png)->untrusted);
     }
+
+    public function testDiagramsAreNotAnimatedByDefault(): void
+    {
+        self::assertNull((new RenderOptions())->animateInterval);
+    }
+
+    public function testAnimateIntervalIsPassedToD2AfterTheOtherOptions(): void
+    {
+        $options = new RenderOptions(theme: 200, format: Format::Svg, animateInterval: 1500);
+
+        self::assertSame(['theme' => 200, 'animate_interval' => 1500], $options->toArray());
+        self::assertSame(['--theme=200', '--animate-interval=1500'], $options->toCliArguments());
+    }
+
+    public function testAnimateIntervalChangesTheFingerprint(): void
+    {
+        self::assertNotSame((new RenderOptions())->fingerprint(), (new RenderOptions())->withAnimateInterval(1000)->fingerprint());
+        self::assertNotSame((new RenderOptions(animateInterval: 1000))->fingerprint(), (new RenderOptions(animateInterval: 2000))->fingerprint());
+    }
+
+    public function testAnimateIntervalCanBeSetMergedAndReset(): void
+    {
+        $options = (new RenderOptions(theme: 1))->withAnimateInterval(1000);
+
+        self::assertSame(1000, $options->animateInterval);
+        self::assertSame(1, $options->theme?->value);
+        self::assertNull($options->withAnimateInterval(null)->animateInterval);
+        self::assertSame(500, (new RenderOptions())->merge(['animate_interval' => 500])->animateInterval);
+        self::assertNull($options->merge(['animate_interval' => null])->animateInterval);
+        // Other withers keep it.
+        self::assertSame(1000, $options->withSketch()->withUntrusted()->animateInterval);
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): RenderOptions, string}>
+     */
+    public static function invalidAnimateIntervalProvider(): iterable
+    {
+        yield 'zero' => [static fn (): RenderOptions => new RenderOptions(animateInterval: 0), 'The animation interval must be a positive number of milliseconds, 0 given.'];
+        yield 'negative' => [static fn (): RenderOptions => (new RenderOptions())->withAnimateInterval(-1), 'The animation interval must be a positive number of milliseconds, -1 given.'];
+        yield 'not an integer' => [static fn (): RenderOptions => (new RenderOptions())->merge(['animate_interval' => '1000']), 'The D2 option "animate_interval" must be an integer or null, string given.'];
+        yield 'PNG' => [static fn (): RenderOptions => new RenderOptions(format: Format::Png, animateInterval: 1000), 'Animated diagrams can only be rendered to SVG, "png" given.'];
+        yield 'PDF set afterwards' => [static fn (): RenderOptions => (new RenderOptions(animateInterval: 1000))->withFormat('pdf'), 'Animated diagrams can only be rendered to SVG, "pdf" given.'];
+    }
+
+    /**
+     * @param \Closure(): RenderOptions $create
+     */
+    #[DataProvider('invalidAnimateIntervalProvider')]
+    public function testInvalidAnimateIntervalsAreRejected(\Closure $create, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $create();
+    }
 }

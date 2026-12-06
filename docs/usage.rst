@@ -41,30 +41,59 @@ The filter, the tag, the function and the ``d2:render`` command accept the same
 options. They override the ``d2.defaults`` configuration (see
 :doc:`configuration`), and ``null`` resets an option to the d2 default:
 
-=================  =======================  =====================================================
-Option             Value                    Effect
-=================  =======================  =====================================================
-``theme``          theme ID, e.g. ``200``   theme of the diagram (see :ref:`themes`)
-``dark_theme``     theme ID                 theme used when the browser is in dark mode
-``layout``         ``dagre``, ``elk``,      layout engine (``tala`` requires d2 v0.10.0, or the TALA plugin)
-                   ``tala``
-``pad``            integer                  padding around the diagram, in pixels (d2: ``100``)
-``scale``          number                   scale factor, e.g. ``0.5``; ``null`` fits the screen
-``sketch``         boolean                  hand-drawn look
-``center``         boolean                  center the SVG in its viewbox (local binary only)
-``font_regular``,  path to a ``.ttf`` file  fonts of the diagram (local binary only)
+====================  =======================  =====================================================
+Option                Value                    Effect
+====================  =======================  =====================================================
+``theme``             theme ID, e.g. ``200``   theme of the diagram (see :ref:`themes`)
+``dark_theme``        theme ID                 theme used when the browser is in dark mode
+``layout``            ``dagre``, ``elk``,      layout engine (``tala`` requires d2 v0.10.0, or the TALA plugin)
+                      ``tala``
+``pad``               integer                  padding around the diagram, in pixels (d2: ``100``)
+``scale``             number                   scale factor, e.g. ``0.5``; ``null`` fits the screen
+``sketch``            boolean                  hand-drawn look
+``center``            boolean                  center the SVG in its viewbox (local binary only)
+``font_regular``,     path to a ``.ttf`` file  fonts of the diagram (local binary only)
 ``font_italic``,
 ``font_bold``,
 ``font_semibold``
-``format``         ``svg``, ``png``,        output format, only for ``d2_data_uri``
-                   ``pdf``                  (see :doc:`pdf`)
-``untrusted``      boolean                  the source comes from users: reject the d2 features
-                                            that read server files or inject markup (see
-                                            :doc:`security`)
-=================  =======================  =====================================================
+``format``            ``svg``, ``png``,        output format, only for ``d2_data_uri``
+                      ``pdf``                  (see :doc:`pdf`)
+``untrusted``         boolean                  the source comes from users: reject the d2 features
+                                               that read server files or inject markup (see
+                                               :doc:`security`)
+``animate_interval``  milliseconds             play the steps, scenarios and layers of the diagram
+                                               in turn, as one animated SVG (see :ref:`animations`)
+====================  =======================  =====================================================
 
 ``d2``, ``{% d2 %}`` and ``d2_file()`` always output inline SVG: asking them for
 another ``format`` throws an exception.
+
+.. _animations:
+
+Animated Diagrams
+~~~~~~~~~~~~~~~~~
+
+A diagram with `steps, scenarios or layers`_ has several boards. With
+``animate_interval``, they are rendered as one SVG that shows each board in turn
+for that many milliseconds, with CSS animations only (no script):
+
+.. code-block:: twig
+
+    {% d2 with { animate_interval: 1500 } %}
+    shop -> payment
+    steps: {
+      1: { payment -> bank: authorize }
+      2: { bank -> payment: OK }
+    }
+    {% endd2 %}
+
+Animations require d2 v0.10.0 or later, the version installed by
+``d2:download``; earlier versions cannot write them to stdout. They are only
+rendered to SVG, so ``format: 'png'`` or ``'pdf'`` is rejected, and Kroki ignores
+the option. Without ``animate_interval``, d2 refuses to render a diagram with
+several boards to stdout.
+
+.. _`steps, scenarios or layers`: https://d2lang.com/tour/composition
 
 The ``d2`` Tag
 ~~~~~~~~~~~~~~
@@ -209,7 +238,7 @@ renders a ``.d2`` file with the configured renderer and cache. The diagram goes 
     $ cat diagram.d2 | php bin/console d2:render -
 
 ``--theme``, ``--dark-theme``, ``--layout``, ``--pad``, ``--scale``,
-``--sketch`` and ``--center`` are available. Options that are not given use
+``--sketch``, ``--center`` and ``--animate-interval`` are available. Options that are not given use
 ``d2.defaults``, and ``--no-sketch`` / ``--no-center`` turn off a default.
 
 ``--format`` (``svg``, ``png`` or ``pdf``) selects the output format. Without

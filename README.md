@@ -12,15 +12,16 @@ Write [D2](https://d2lang.com) diagrams as text in your Twig templates and get i
 > Early development (0.7): the API may change between minor versions. See the [roadmap](#roadmap).
 > 0.7 is the last minor release before 1.0 freezes the API: [feedback](https://github.com/aymericcucherousset/d2-symfony/issues/new) is welcome.
 
-![How a diagram is rendered: a Twig template uses the |d2 filter, which sends a Diagram to the BinaryRenderer; the d2 binary reads it on stdin and writes the SVG on stdout.](docs/images/example.svg)
+![How a diagram is rendered, step by step: a Twig template uses the |d2 filter, which sends a Diagram to the BinaryRenderer; the d2 binary reads it on stdin and writes the SVG on stdout, which is cached and inlined in the page.](docs/images/example.svg)
 
-<sub>This diagram was rendered by the bundle itself from [`docs/example.d2`](docs/example.d2).</sub>
+<sub>This animated diagram was rendered by the bundle itself (`d2:render --animate-interval`) from [`docs/example.d2`](docs/example.d2).</sub>
 
 ## Features
 
 - Twig: `{{ source|d2 }}` filter, `{% d2 %}…{% endd2 %}` tag and `{{ d2_file('diagrams/architecture.d2') }}` function, all outputting inline SVG
 - Markdown: ```` ```d2 ```` code blocks rendered by `|markdown_to_html` (league/commonmark)
 - PNG and PDF output, and `|d2_data_uri` for HTML-to-PDF generators and emails
+- Animated SVG: steps, scenarios and layers played in turn with the `animate_interval` option
 - Local `d2` binary, downloaded and verified by `bin/console d2:download`, or a [Kroki](https://kroki.io) server, or both with a fallback
 - Cached rendering, static diagrams pre-rendered at `cache:warmup`
 - `untrusted` option for diagrams written by users: blocks the d2 features that read server files or inject markup ([security](docs/security.rst))
@@ -166,10 +167,11 @@ SYMFONY_REQUIRE='7.4.*' composer update           # add --prefer-lowest for the 
 
 A separate CI job measures the code coverage with the d2 binary installed, so integration tests count. It fails when less than 95 % of the lines of `src/` are covered, writes a summary on the workflow run page and uploads the report to [Codecov](https://codecov.io/gh/aymericcucherousset/d2-symfony), which comments the coverage and its diff against `main` on pull requests.
 
-To regenerate the README diagram after editing [`docs/example.d2`](docs/example.d2):
+To regenerate the README diagram after editing [`docs/example.d2`](docs/example.d2), with the bundle's `d2:render` command and d2 v0.10.0 or later:
 
 ```bash
-d2 --pad=20 docs/example.d2 docs/images/example.svg
+composer readme-diagram               # uses d2 from the PATH
+composer readme-diagram -- /path/to/d2
 ```
 
 ### Changelog

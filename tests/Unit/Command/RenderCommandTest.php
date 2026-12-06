@@ -117,6 +117,13 @@ final class RenderCommandTest extends TestCase
         );
     }
 
+    public function testAnimateIntervalCanBeGiven(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->tester()->execute(['input' => $this->input, '--animate-interval' => '1500']));
+
+        self::assertSame(1500, $this->renderer->diagrams[0]->options->animateInterval);
+    }
+
     public function testCenterCanBeEnabled(): void
     {
         $this->tester()->execute(['input' => $this->input, '--center' => true]);
@@ -132,6 +139,9 @@ final class RenderCommandTest extends TestCase
         yield 'dark theme' => [['--dark-theme' => 'mauve'], 'The "--dark-theme" option must be a positive integer, "mauve" given.'];
         yield 'unknown dark theme' => [['--dark-theme' => '42'], 'Unknown d2 theme ID 42 for "dark_theme"'];
         yield 'pad' => [['--pad' => '-1'], 'The "--pad" option must be a positive integer, "-1" given.'];
+        yield 'animate interval' => [['--animate-interval' => '1.5s'], 'The "--animate-interval" option must be a positive integer, "1.5s" given.'];
+        yield 'zero animate interval' => [['--animate-interval' => '0'], 'The animation interval must be a positive number of milliseconds, 0 given.'];
+        yield 'animated PNG' => [['--animate-interval' => '1000', '--format' => 'png'], 'Animated diagrams can only be rendered to SVG, "png" given.'];
         yield 'scale' => [['--scale' => 'half'], 'The "--scale" option must be a number, "half" given.'];
         yield 'zero scale' => [['--scale' => '0'], 'The scale must be a number greater than 0'];
     }

@@ -14,7 +14,7 @@ use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
  *
  * Option names, as used by {@see merge()}, {@see toArray()}, Twig and the bundle
  * configuration: theme, dark_theme, layout, pad, sketch, center, scale,
- * font_regular, font_italic, font_bold, font_semibold, format and untrusted.
+ * font_regular, font_italic, font_bold, font_semibold, format, untrusted and animate_interval.
  *
  * The format (SVG by default) is not a d2 default but always set: it tells
  * renderers and callers what kind of document {@see Renderer::render()} returns.
@@ -42,6 +42,7 @@ final readonly class RenderOptions
         'font_semibold' => 'fontSemibold',
         'format' => 'format',
         'untrusted' => 'untrusted',
+        'animate_interval' => 'animateInterval',
     ];
 
     public ?Theme $theme;
@@ -50,21 +51,24 @@ final readonly class RenderOptions
     public Format $format;
 
     /**
-     * @param Theme|int|null     $theme        theme of the diagram, or of its light mode when $darkTheme is set
-     * @param Layout|string|null $layout       layout engine
-     * @param int|null           $pad          padding around the diagram, in pixels (d2 default: 100)
-     * @param bool               $sketch       hand-drawn look
-     * @param Theme|int|null     $darkTheme    theme used when the viewer's browser is in dark mode
-     * @param bool               $center       center the SVG in its viewbox
-     * @param float|null         $scale        scale factor (e.g. 0.5 halves the size); null fits SVG to the screen
-     * @param string|null        $fontRegular  path to the .ttf file used for regular text
-     * @param string|null        $fontItalic   path to the .ttf file used for italic text
-     * @param string|null        $fontBold     path to the .ttf file used for bold text
-     * @param string|null        $fontSemibold path to the .ttf file used for semibold text
-     * @param Format|string      $format       output format: SVG (default), PNG or PDF
-     * @param bool               $untrusted    the source comes from users: reject imports, icons, links, classes and
-     *                                         SQL constraints, which read server files or inject markup; the Twig
-     *                                         filters and Markdown blocks also reject active content in the SVG
+     * @param Theme|int|null     $theme           theme of the diagram, or of its light mode when $darkTheme is set
+     * @param Layout|string|null $layout          layout engine
+     * @param int|null           $pad             padding around the diagram, in pixels (d2 default: 100)
+     * @param bool               $sketch          hand-drawn look
+     * @param Theme|int|null     $darkTheme       theme used when the viewer's browser is in dark mode
+     * @param bool               $center          center the SVG in its viewbox
+     * @param float|null         $scale           scale factor (e.g. 0.5 halves the size); null fits SVG to the screen
+     * @param string|null        $fontRegular     path to the .ttf file used for regular text
+     * @param string|null        $fontItalic      path to the .ttf file used for italic text
+     * @param string|null        $fontBold        path to the .ttf file used for bold text
+     * @param string|null        $fontSemibold    path to the .ttf file used for semibold text
+     * @param Format|string      $format          output format: SVG (default), PNG or PDF
+     * @param bool               $untrusted       the source comes from users: reject imports, icons, links, classes and
+     *                                            SQL constraints, which read server files or inject markup; the Twig
+     *                                            filters and Markdown blocks also reject active content in the SVG
+     * @param int|null           $animateInterval render the boards of the diagram (steps, scenarios, layers) as one
+     *                                            animated SVG, showing each board for this many milliseconds; SVG
+     *                                            only, requires d2 v0.10.0 or later
      *
      * @throws InvalidArgumentException on unknown themes, layouts or formats, or out of range values
      */
@@ -82,6 +86,7 @@ final readonly class RenderOptions
         public ?string $fontSemibold = null,
         Format|string $format = Format::Svg,
         public bool $untrusted = false,
+        public ?int $animateInterval = null,
     ) {
         $this->theme = self::theme($theme, 'theme');
         $this->darkTheme = self::theme($darkTheme, 'dark_theme');
@@ -94,6 +99,14 @@ final readonly class RenderOptions
 
         if (null !== $scale && (!is_finite($scale) || $scale <= 0)) {
             throw new InvalidArgumentException(\sprintf('The scale must be a number greater than 0, %s given.', $scale));
+        }
+
+        if (null !== $animateInterval && $animateInterval <= 0) {
+            throw new InvalidArgumentException(\sprintf('The animation interval must be a positive number of milliseconds, %d given.', $animateInterval));
+        }
+
+        if (null !== $animateInterval && Format::Svg !== $this->format) {
+            throw new InvalidArgumentException(\sprintf('Animated diagrams can only be rendered to SVG, "%s" given.', $this->format->value));
         }
 
         foreach (['font_regular' => $fontRegular, 'font_italic' => $fontItalic, 'font_bold' => $fontBold, 'font_semibold' => $fontSemibold] as $name => $font) {
@@ -152,6 +165,15 @@ final readonly class RenderOptions
     }
 
     /**
+     * Returns a copy rendering the boards of the diagram as one animated SVG, see {@see $animateInterval};
+     * null renders a single board.
+     */
+    public function withAnimateInterval(?int $animateInterval): self
+    {
+        return $this->with(['animateInterval' => $animateInterval]);
+    }
+
+    /**
      * Returns a copy using the given .ttf files; a null font uses the d2 default font.
      */
     public function withFonts(?string $regular = null, ?string $italic = null, ?string $bold = null, ?string $semibold = null): self
@@ -183,7 +205,7 @@ final readonly class RenderOptions
             $changes[self::OPTIONS[$name]] = match ($name) {
                 'theme', 'dark_theme' => self::typed($name, $value, Theme::class, 'int', 'a theme ID'),
                 'layout' => self::typed($name, $value, Layout::class, 'string', 'a layout name'),
-                'pad' => self::typed($name, $value, null, 'int', 'an integer'),
+                'pad', 'animate_interval' => self::typed($name, $value, null, 'int', 'an integer'),
                 'sketch', 'center', 'untrusted' => self::typed($name, $value, null, 'bool', 'a boolean') ?? false,
                 'scale' => \is_int($value) ? (float) $value : self::typed($name, $value, null, 'float', 'a number'),
                 'format' => self::typed($name, $value, Format::class, 'string', 'a format name') ?? Format::Svg,
@@ -236,6 +258,7 @@ final readonly class RenderOptions
             'font_bold' => $this->fontBold,
             'font_semibold' => $this->fontSemibold,
             'format' => Format::Svg === $this->format ? null : $this->format->value,
+            'animate_interval' => $this->animateInterval,
         ], static fn (int|float|string|bool|null $value): bool => null !== $value);
     }
 
@@ -267,6 +290,7 @@ final readonly class RenderOptions
             'fontSemibold' => $this->fontSemibold,
             'format' => $this->format,
             'untrusted' => $this->untrusted,
+            'animateInterval' => $this->animateInterval,
             ...$changes,
         ]);
     }
