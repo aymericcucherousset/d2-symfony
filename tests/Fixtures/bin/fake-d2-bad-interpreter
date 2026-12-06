@@ -1,0 +1,2 @@
+#!/nonexistent/interpreter
+# Its interpreter is missing: the shell exits with code 127, as when d2 is removed after it was found.

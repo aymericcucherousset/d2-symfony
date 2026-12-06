@@ -188,7 +188,8 @@ final class D2SymfonyBundle extends AbstractBundle
                         ->booleanNode('untrusted')->info('Treat every D2 source as written by untrusted users: reject imports, icons, links, classes and SQL constraints.')->defaultFalse()->end()
                     ->end()
                     ->validate()
-                        ->always(static function (mixed $options): mixed {
+                        // The node is an array once normalized, even when configured as null.
+                        ->always(static function (array $options): array {
                             // Reuse the core validation rules as the single source of truth.
                             self::createRenderOptions($options);
 
@@ -508,12 +509,11 @@ final class D2SymfonyBundle extends AbstractBundle
         return [] === $names ? (string) $last : implode(', ', $names).' and '.$last;
     }
 
-    private static function createRenderOptions(mixed $options): RenderOptions
+    /**
+     * @param array<array-key, mixed> $options
+     */
+    private static function createRenderOptions(array $options): RenderOptions
     {
-        if (!\is_array($options)) {
-            throw new \InvalidArgumentException('The default render options must be an array.');
-        }
-
         return (new RenderOptions())->merge($options);
     }
 }

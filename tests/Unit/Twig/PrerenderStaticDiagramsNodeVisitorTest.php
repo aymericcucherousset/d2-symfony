@@ -38,6 +38,18 @@ final class PrerenderStaticDiagramsNodeVisitorTest extends TestCase
         self::assertSame("a -> b\n", $spy->diagrams[0]->source);
     }
 
+    public function testBodySplitByACommentIsStillStatic(): void
+    {
+        $spy = new SpyRenderer('<svg>static</svg>');
+        $twig = self::twig($spy, ['page' => "{% d2 %}\na -> b\n{# the database #}\nb -> db\n{% endd2 %}"]);
+
+        $php = $twig->compileSource($twig->getLoader()->getSourceContext('page'));
+
+        self::assertStringNotContainsString('renderTag(', $php);
+        self::assertCount(1, $spy->diagrams);
+        self::assertSame("a -> b\nb -> db\n", $spy->diagrams[0]->source);
+    }
+
     public function testConstantOptionsAreMergedOverDefaults(): void
     {
         $spy = new SpyRenderer();
@@ -59,6 +71,7 @@ final class PrerenderStaticDiagramsNodeVisitorTest extends TestCase
         yield 'variable options' => ['{% d2 with opts %}a{% endd2 %}'];
         yield 'computed option' => ['{% d2 with { pad: 1 + 1 } %}a{% endd2 %}'];
         yield 'nested array option' => ['{% d2 with { pad: [1] } %}a{% endd2 %}'];
+        yield 'option with a non-string key' => ['{% d2 with { (1.5): 1 } %}a{% endd2 %}'];
     }
 
     #[DataProvider('dynamicTemplateProvider')]

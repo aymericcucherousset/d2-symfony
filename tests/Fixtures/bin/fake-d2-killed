@@ -1,0 +1,4 @@
+#!/bin/sh
+# Killed by a signal, like d2 stopped by the OOM killer or crashing.
+cat > /dev/null
+kill -KILL $$
