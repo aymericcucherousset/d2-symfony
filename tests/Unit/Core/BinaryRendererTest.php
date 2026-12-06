@@ -12,6 +12,8 @@ use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
 use Aymericcucherousset\D2Symfony\Core\RenderOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
+use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
 
 /**
  * Runs BinaryRenderer against fake d2 shell scripts (see tests/Fixtures/bin).
@@ -201,6 +203,43 @@ final class BinaryRendererTest extends TestCase
         } finally {
             unset($_ENV['D2_CALLS_FILE']);
             unlink($callsFile);
+        }
+    }
+
+    public function testD2KilledBySignalThrowsRenderException(): void
+    {
+        try {
+            (new BinaryRenderer(self::BIN_DIR.'/fake-d2-killed'))->render(new Diagram('a -> b'));
+            self::fail('A RenderException was expected.');
+        } catch (RenderException $e) {
+            self::assertSame('D2 was terminated by signal 9.', $e->getMessage());
+            self::assertInstanceOf(ProcessSignaledException::class, $e->getPrevious());
+        }
+    }
+
+    public function testExitCode127MeansTheBinaryIsMissing(): void
+    {
+        $this->expectException(BinaryNotFoundException::class);
+
+        (new BinaryRenderer(self::BIN_DIR.'/fake-d2-bad-interpreter'))->render(new Diagram('a -> b'));
+    }
+
+    public function testProcessThatCannotStartMeansTheBinaryIsUnavailable(): void
+    {
+        $cwd = getcwd();
+        self::assertIsString($cwd);
+        $removed = sys_get_temp_dir().'/d2-removed-cwd-'.bin2hex(random_bytes(6));
+        mkdir($removed);
+        chdir($removed);
+        rmdir($removed);
+
+        try {
+            (new BinaryRenderer(self::BIN_DIR.'/fake-d2-echo'))->render(new Diagram('a -> b'));
+            self::fail('A BinaryNotFoundException was expected.');
+        } catch (BinaryNotFoundException $e) {
+            self::assertInstanceOf(ProcessRuntimeException::class, $e->getPrevious());
+        } finally {
+            chdir($cwd);
         }
     }
 

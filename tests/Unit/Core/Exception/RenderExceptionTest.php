@@ -79,6 +79,27 @@ final class RenderExceptionTest extends TestCase
         self::assertSame(5, $exception->getD2Line());
     }
 
+    public function testErrorsAreNotParsedWhenTheRegularExpressionFails(): void
+    {
+        $limit = \ini_get('pcre.backtrack_limit');
+        $jit = \ini_get('pcre.jit');
+        self::assertIsString($limit);
+        self::assertIsString($jit);
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            $exception = RenderException::fromD2Error('err: failed to compile -: -:1:4: unexpected text after map key');
+        } finally {
+            ini_set('pcre.backtrack_limit', $limit);
+            ini_set('pcre.jit', $jit);
+        }
+
+        self::assertSame([], $exception->getD2Errors());
+        self::assertNull($exception->getD2Line());
+        self::assertSame('D2 rendering failed: err: failed to compile -: -:1:4: unexpected text after map key', $exception->getMessage());
+    }
+
     public function testPreviousExceptionIsChained(): void
     {
         $previous = new \RuntimeException('process failed');

@@ -110,6 +110,21 @@ final class D2FileLoaderTest extends TestCase
         (new D2FileLoader($dir.'/root'))->load('../root-other/a.d2');
     }
 
+    public function testUnreadableFileIsReported(): void
+    {
+        $dir = $this->tempDir();
+        file_put_contents($dir.'/secret.d2', 'a -> b');
+        chmod($dir.'/secret.d2', 0o000);
+        if (is_readable($dir.'/secret.d2')) {
+            self::markTestSkipped('File permissions are not enforced for this user.');
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unable to read the D2 file "secret.d2": ');
+
+        (new D2FileLoader($dir))->load('secret.d2');
+    }
+
     public function testMissingRootDirectoryIsReported(): void
     {
         $this->expectException(InvalidArgumentException::class);

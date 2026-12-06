@@ -20,6 +20,8 @@ use Aymericcucherousset\D2Symfony\Tests\Fixtures\UnavailableRenderer;
 use Aymericcucherousset\D2Symfony\Tests\Fixtures\VersionedSpyRenderer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Stopwatch\Stopwatch;
 
 final class TraceableRendererTest extends TestCase
@@ -146,6 +148,25 @@ final class TraceableRendererTest extends TestCase
     public function testBackendUsedOutsideOfATracedRenderIsIgnored(): void
     {
         (new TraceableBackendRenderer(new SpyRenderer(), $this->tracer, 'binary'))->render(new Diagram('a -> b'));
+
+        self::assertSame([], $this->tracer->getTraces());
+    }
+
+    public function testRendersAreOnlyCollectedLate(): void
+    {
+        // Streamed templates may still render diagrams after collect(), while the response is sent.
+        (new TraceableRenderer(new SpyRenderer(), $this->tracer))->render(new Diagram('a -> b'));
+
+        $this->collector->collect(new Request(), new Response());
+        self::assertSame(0, $this->collector->getRenderCount());
+
+        $this->collector->lateCollect();
+        self::assertSame(1, $this->collector->getRenderCount());
+    }
+
+    public function testFinishingWithoutARenderInProgressIsIgnored(): void
+    {
+        $this->tracer->finish('<svg/>', null, false);
 
         self::assertSame([], $this->tracer->getTraces());
     }

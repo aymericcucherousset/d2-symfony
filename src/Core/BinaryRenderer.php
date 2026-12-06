@@ -7,6 +7,7 @@ namespace Aymericcucherousset\D2Symfony\Core;
 use Aymericcucherousset\D2Symfony\Core\Exception\BinaryNotFoundException;
 use Aymericcucherousset\D2Symfony\Core\Exception\InvalidArgumentException;
 use Aymericcucherousset\D2Symfony\Core\Exception\RenderException;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
 use Symfony\Component\Process\ExecutableFinder;
@@ -90,7 +91,11 @@ final class BinaryRenderer implements VersionAwareRenderer
             $process->run();
         } catch (ProcessTimedOutException $e) {
             throw new RenderException(\sprintf('D2 rendering timed out after %s seconds.', $this->timeout), $process->getErrorOutput(), $e);
+        } catch (ProcessSignaledException $e) {
+            // d2 crashed or was killed, e.g. by the OOM killer: it was found and started.
+            throw new RenderException(\sprintf('D2 was terminated by signal %d.', $e->getSignal()), $process->getErrorOutput(), $e);
         } catch (ProcessRuntimeException $e) {
+            // The process could not be started (e.g. the working directory was removed).
             throw $this->notFound($e);
         }
 
