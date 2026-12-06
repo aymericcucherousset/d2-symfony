@@ -92,13 +92,13 @@ final class KrokiRendererTest extends TestCase
         $logger = new SpyLogger();
         $renderer = new KrokiRenderer(new MockHttpClient($response), logger: $logger);
 
-        $renderer->render(new Diagram('a -> b', new RenderOptions(sketch: true, center: true, fontBold: '/fonts/bold.ttf')));
+        $renderer->render(new Diagram('a -> b', new RenderOptions(sketch: true, center: true, fontBold: '/fonts/bold.ttf', animateInterval: 1000)));
 
         $headers = self::headers($response);
         self::assertSame('true', $headers['kroki-diagram-options-sketch']);
         self::assertArrayNotHasKey('kroki-diagram-options-center', $headers);
-        self::assertSame(['center', 'font_bold'], array_column(array_column($logger->logs, 'context'), 'option'));
-        self::assertSame(['warning', 'warning'], array_column($logger->logs, 'level'));
+        self::assertSame(['center', 'font_bold', 'animate_interval'], array_column(array_column($logger->logs, 'context'), 'option'));
+        self::assertSame(['warning', 'warning', 'warning'], array_column($logger->logs, 'level'));
     }
 
     public function testCustomBaseUrlWithPathAndTrailingSlash(): void

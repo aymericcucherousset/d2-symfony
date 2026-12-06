@@ -106,6 +106,20 @@ final class BinaryRendererTest extends TestCase
         self::assertSame($before, scandir($cwd));
     }
 
+    public function testStepsAreRenderedAsOneAnimatedSvg(): void
+    {
+        if (1 !== preg_match('/^v?(\d+\.\d+\.\d+)/', $this->renderer->getVersion(), $matches) || version_compare($matches[1], '0.10.0', '<')) {
+            self::markTestSkipped('d2 writes animated diagrams to stdout since v0.10.0.');
+        }
+
+        $source = "a -> b\nsteps: {\n  1: { c }\n  2: { b -> c }\n}\n";
+        $svg = $this->renderer->render(new Diagram($source, new RenderOptions(animateInterval: 1000)));
+
+        self::assertStringContainsString('<svg', $svg);
+        self::assertStringContainsString('@keyframes', $svg);
+        self::assertStringNotContainsString('<script', $svg);
+    }
+
     public function testItReportsTheD2Version(): void
     {
         self::assertMatchesRegularExpression('/^v?\d+\.\d+\.\d+/', $this->renderer->getVersion());

@@ -49,6 +49,7 @@ final class RenderCommand extends Command
             ->addOption('scale', null, InputOption::VALUE_REQUIRED, 'Scale factor, e.g. 0.5 halves the size')
             ->addOption('sketch', 's', InputOption::VALUE_NEGATABLE, 'Render with a hand-drawn look (--no-sketch disables it)')
             ->addOption('center', 'c', InputOption::VALUE_NEGATABLE, 'Center the SVG in its viewbox (--no-center disables it)')
+            ->addOption('animate-interval', null, InputOption::VALUE_REQUIRED, 'Render the steps, scenarios and layers as one animated SVG, showing each one for this many milliseconds (d2 v0.10.0 or later)')
             ->setHelp(<<<'HELP'
                 The <info>%command.name%</info> command renders a D2 file to SVG and prints it on stdout:
 
@@ -60,6 +61,11 @@ final class RenderCommand extends Command
 
                   <info>php %command.full_name% diagram.d2 -o diagram.png</info>
                   <info>php %command.full_name% diagram.d2 --format=pdf > diagram.pdf</info>
+
+                A diagram with steps, scenarios or layers is rendered as one animated SVG
+                with <comment>--animate-interval</comment>, in milliseconds per board:
+
+                  <info>php %command.full_name% steps.d2 -o steps.svg --animate-interval=1500</info>
 
                 Diagrams are rendered with the configured renderer (<comment>d2.renderer</comment>: binary,
                 Kroki or chain) and cache. Options not given on the command line use
@@ -143,7 +149,7 @@ final class RenderCommand extends Command
     {
         $options = [];
 
-        foreach (['theme' => 'theme', 'dark-theme' => 'dark_theme', 'pad' => 'pad'] as $flag => $name) {
+        foreach (['theme' => 'theme', 'dark-theme' => 'dark_theme', 'pad' => 'pad', 'animate-interval' => 'animate_interval'] as $flag => $name) {
             /** @var string|null $value */
             $value = $input->getOption($flag);
             if (null === $value) {

@@ -1,21 +1,98 @@
+# The README diagram: how {{ source|d2 }} becomes inline SVG.
+# Each step lights up one hop: render it with `composer readme-diagram` (see the README).
+
 direction: right
 
+vars: {
+  d2-config: {
+    pad: 20
+  }
+}
+
+classes: {
+  active: {
+    style: {
+      stroke: "#0D32B2"
+      stroke-width: 3
+      font-color: "#0D32B2"
+      bold: true
+    }
+  }
+  idle: {
+    style: {
+      stroke: "#0D32B2"
+      stroke-width: 2
+      font-color: "#0A0F25"
+      bold: false
+    }
+  }
+}
+
 template: "templates/page.html.twig" {
+  class: idle
   shape: page
 }
-filter: "|d2 filter"
+filter: "|d2 filter" {
+  class: idle
+}
 renderer: "Renderer" {
-  binary: "BinaryRenderer"
+  binary: "BinaryRenderer" {
+    class: idle
+  }
 }
 d2: "d2 binary" {
+  class: idle
   shape: hexagon
 }
 svg: "Inline SVG" {
+  class: idle
   shape: document
 }
 
-template -> filter: "{{ source|d2 }}"
-filter -> renderer.binary: Diagram
-renderer.binary -> d2: "stdin"
-d2 -> renderer.binary: "stdout"
-renderer -> svg
+template -> filter: "{{ source|d2 }}" {style.opacity: 0.15}
+filter -> renderer.binary: Diagram {style.opacity: 0.15}
+renderer.binary -> d2: "stdin" {style.opacity: 0.15}
+d2 -> renderer.binary: "stdout" {style.opacity: 0.15}
+renderer -> svg {style.opacity: 0.15}
+
+caption: "How {{ source|d2 }} becomes inline SVG" {
+  near: bottom-center
+  shape: text
+  style.font-size: 20
+}
+
+steps: {
+  1: {
+    caption.label: "1. A Twig template pipes its D2 source through the |d2 filter"
+    template.class: active
+    (template -> filter)[0].style: {opacity: 1; animated: true}
+  }
+  2: {
+    caption.label: "2. The filter wraps it in a Diagram and asks the Renderer for SVG"
+    template.class: idle
+    filter.class: active
+    (template -> filter)[0].style.animated: false
+    (filter -> renderer.binary)[0].style: {opacity: 1; animated: true}
+  }
+  3: {
+    caption.label: "3. BinaryRenderer pipes the source to the d2 binary on stdin"
+    filter.class: idle
+    renderer.binary.class: active
+    (filter -> renderer.binary)[0].style.animated: false
+    (renderer.binary -> d2)[0].style: {opacity: 1; animated: true}
+  }
+  4: {
+    caption.label: "4. d2 lays the diagram out and writes the SVG on stdout"
+    renderer.binary.class: idle
+    d2.class: active
+    (renderer.binary -> d2)[0].style.animated: false
+    (d2 -> renderer.binary)[0].style: {opacity: 1; animated: true}
+  }
+  5: {
+    caption.label: "5. The SVG is cached and inlined in the page"
+    d2.class: idle
+    svg.class: active
+    (d2 -> renderer.binary)[0].style.animated: false
+    (renderer -> svg)[0].style: {opacity: 1; animated: true}
+  }
+}
